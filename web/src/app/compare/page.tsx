@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Pause, Play, Volume2 } from "lucide-react";
+import { Pause, Play, Shuffle, Volume2 } from "lucide-react";
 import { AudioOrb } from "@/components/AudioOrb";
 import { AudioVisualizer } from "@/components/AudioVisualizer";
 import { MetricInfoBadge } from "@/components/TooltipGlossary";
@@ -40,57 +40,73 @@ export default function ListenComparePage() {
       .catch(() => setDetail(null));
   }, [selectedClip, selectedSnr]);
 
+  const pickRandom = () => {
+    if (clips.length === 0) return;
+    const c = clips[Math.floor(Math.random() * clips.length)];
+    setSelectedClip(c.clip);
+    setSelectedSnr(c.snrs[Math.floor(Math.random() * c.snrs.length)] ?? 0);
+  };
+
   const currentClipMeta = clips.find((c) => c.clip === selectedClip);
 
   if (loading) {
-    return <div className="py-20 text-center text-sm text-[#556259]">Loading audio clips...</div>;
+    return <div className="py-20 text-center text-sm text-[#9b968d]">Loading audio clips...</div>;
   }
 
   return (
     <div className="space-y-8">
       {/* Header + Live Orb */}
-      <div className="rounded-3xl bg-[#fdfcf7] p-6 border border-[#8da38e]/20 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="rounded-3xl ink-card p-6 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="space-y-2 max-w-xl">
-          <h1 className="font-serif-display text-4xl text-[#1c231f]">Listen & Compare</h1>
-          <p className="text-sm text-[#556259]">
-            Hear the difference between the original clean speech, the noisy mixture, and each denoiser output. Only methods with existing audio files are shown.
+          <h1 className="font-serif-display text-4xl text-[#f4f1ea]">Listen & Compare</h1>
+          <p className="text-sm text-[#9b968d]">
+            Pick any speech recording and noise level below, then press <strong className="text-[#f6ba77]">Play</strong> on each card to hear the original clean voice, the noisy version, and each denoiser side by side.
           </p>
         </div>
         <div className="flex items-center gap-4 shrink-0">
           <AudioOrb size={120} compact />
-          <div className="text-xs text-[#556259] max-w-[140px]">
-            <div className="flex items-center gap-1.5 font-semibold text-[#1f3a2b] mb-0.5">
+          <div className="text-xs text-[#9b968d] max-w-[150px]">
+            <div className="flex items-center gap-1.5 font-semibold text-[#f6ba77] mb-0.5">
               <Volume2 className="w-3.5 h-3.5" />
               <span>Live Orb</span>
             </div>
-            Reacts to whichever audio player you trigger below.
+            Reacts to whichever audio card you play below.
           </div>
         </div>
       </div>
 
-      {/* Selectors */}
-      <div className="rounded-2xl bg-[#fdfcf7] p-5 border border-[#8da38e]/20 shadow-sm grid md:grid-cols-12 gap-4 items-center">
+      {/* Clear 1-2-3 Controls */}
+      <div className="rounded-2xl ink-card p-5 grid md:grid-cols-12 gap-4 items-end">
         <div className="md:col-span-6">
-          <label className="block text-xs font-medium text-[#556259] mb-1.5">
-            Speech Clip ({clips.length} total — ★ indicates Whisper transcript available)
-          </label>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="text-xs font-medium text-[#f6ba77]">
+              1. Pick a Speech Recording ({clips.length} clips · ★ has Whisper transcript)
+            </label>
+            <button
+              type="button"
+              onClick={pickRandom}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#9b968d] hover:text-[#f6ba77]"
+            >
+              <Shuffle className="w-3 h-3" /> Random clip
+            </button>
+          </div>
           <select
             value={selectedClip}
             onChange={(e) => setSelectedClip(e.target.value)}
-            className="w-full rounded-xl bg-[#f7f4eb] border border-[#8da38e]/30 px-3.5 py-2.5 text-sm text-[#1c231f] focus:outline-none focus:ring-2 focus:ring-[#1f3a2b]"
+            className="w-full rounded-xl bg-[#0b0b0e] border border-white/[0.12] px-3.5 py-2.5 text-sm text-[#f4f1ea] focus:outline-none focus:ring-2 focus:ring-[#e89149]"
           >
             {clips.map((c) => (
               <option key={c.clip} value={c.clip}>
                 {c.has_asr ? "★ " : ""}
-                {c.clip} — {c.transcript.slice(0, 52)}...
+                {c.clip} — &ldquo;{c.transcript.slice(0, 48)}...&rdquo;
               </option>
             ))}
           </select>
         </div>
 
         <div className="md:col-span-4">
-          <label className="block text-xs font-medium text-[#556259] mb-1.5">
-            Noise Level (SNR) <MetricInfoBadge term="SNR" />
+          <label className="block text-xs font-medium text-[#f6ba77] mb-1.5">
+            2. Pick Noise Level (SNR) <MetricInfoBadge term="SNR" />
           </label>
           <div className="flex flex-wrap gap-1.5">
             {(currentClipMeta?.snrs || [0, 5, 10, 20]).map((s) => (
@@ -99,8 +115,8 @@ export default function ListenComparePage() {
                 onClick={() => setSelectedSnr(s)}
                 className={`px-3.5 py-2 rounded-xl font-mono-metric text-xs font-semibold transition-colors ${
                   selectedSnr === s
-                    ? "bg-[#1f3a2b] text-[#f7f4eb]"
-                    : "bg-[#f7f4eb] text-[#556259] hover:bg-[#ede9dc]"
+                    ? "bg-[#e89149] text-[#09090b]"
+                    : "bg-white/[0.05] text-[#9b968d] hover:text-[#f4f1ea]"
                 }`}
               >
                 {s} dB
@@ -109,19 +125,21 @@ export default function ListenComparePage() {
           </div>
         </div>
 
-        <div className="md:col-span-2 text-xs text-[#556259]">
-          <span className="block font-medium text-[#1c231f]">Noise File</span>
+        <div className="md:col-span-2 text-xs text-[#9b968d]">
+          <span className="block font-medium text-[#f4f1ea]">3. Compare Cards</span>
           <span className="font-mono-metric text-[11px]">{detail?.noise_file || "—"}</span>
         </div>
       </div>
 
       {/* Ground-truth reference */}
       {detail && (
-        <div className="rounded-2xl bg-[#1f3a2b] text-[#f7f4eb] p-5 shadow-sm">
-          <span className="text-[11px] uppercase tracking-wider text-[#c7e46d] font-semibold">
-            Ground-Truth Human Transcript
+        <div className="rounded-2xl bg-[#e89149]/10 border border-[#e89149]/30 p-5">
+          <span className="text-[11px] uppercase tracking-wider text-[#f6ba77] font-semibold">
+            Ground-Truth Human Transcript (What Was Actually Spoken)
           </span>
-          <p className="mt-1 text-base font-medium leading-relaxed">{detail.transcript}</p>
+          <p className="mt-1 text-base font-medium leading-relaxed text-[#f4f1ea]">
+            {detail.transcript}
+          </p>
         </div>
       )}
 
@@ -136,20 +154,20 @@ export default function ListenComparePage() {
                 layout
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="rounded-3xl bg-[#fdfcf7] p-5 border border-[#8da38e]/25 shadow-sm flex flex-col justify-between gap-4"
+                className="rounded-3xl ink-card p-5 flex flex-col justify-between gap-4"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <h3 className="font-semibold text-base text-[#1c231f]">{m.label}</h3>
-                      <span className="text-[11px] text-[#556259]">{m.type}</span>
+                      <h3 className="font-semibold text-base text-[#f4f1ea]">{m.label}</h3>
+                      <span className="text-[11px] text-[#9b968d]">{m.type}</span>
                     </div>
                     <button
                       onClick={() => playUrl(m.audio_url, `${m.label} @ ${detail.snr} dB`)}
                       className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
                         playingThis
-                          ? "bg-[#c7e46d] text-[#1f3a2b]"
-                          : "bg-[#1f3a2b] text-[#f7f4eb] hover:bg-[#2e523d]"
+                          ? "bg-[#f6ba77] text-[#09090b] shadow-[0_0_18px_rgba(232,145,73,0.5)]"
+                          : "bg-[#e89149] text-[#09090b] hover:bg-[#f6ba77]"
                       }`}
                       aria-label={playingThis ? `Pause ${m.label}` : `Play ${m.label}`}
                     >
@@ -157,30 +175,27 @@ export default function ListenComparePage() {
                     </button>
                   </div>
 
-                  {/* Native scrubber */}
                   <audio controls preload="none" src={m.audio_url} className="w-full h-9" />
 
-                  {/* Waveform + Interactive Spectrogram */}
                   <AudioVisualizer audioUrl={m.audio_url} title={m.label} />
                 </div>
 
-                {/* Objective & ASR Metrics */}
-                <div className="pt-3 border-t border-[#8da38e]/15 space-y-2.5 text-xs">
+                <div className="pt-3 border-t border-white/[0.08] space-y-2.5 text-xs">
                   {m.metrics && (
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="rounded-xl bg-[#f7f4eb] p-2.5">
-                        <span className="text-[#556259] block">
+                      <div className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5">
+                        <span className="text-[#9b968d] block">
                           STOI <MetricInfoBadge term="STOI" />
                         </span>
-                        <span className="font-mono-metric font-semibold text-sm text-[#1f3a2b]">
+                        <span className="font-mono-metric font-semibold text-sm text-[#f4f1ea]">
                           {m.metrics.stoi !== null ? m.metrics.stoi.toFixed(3) : "n/a"}
                         </span>
                       </div>
-                      <div className="rounded-xl bg-[#f7f4eb] p-2.5">
-                        <span className="text-[#556259] block">
+                      <div className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5">
+                        <span className="text-[#9b968d] block">
                           SI-SDR <MetricInfoBadge term="SI-SDR" />
                         </span>
-                        <span className="font-mono-metric font-semibold text-sm text-[#1f3a2b]">
+                        <span className="font-mono-metric font-semibold text-sm text-[#f4f1ea]">
                           {m.metrics.sisdr !== null ? `${m.metrics.sisdr.toFixed(1)} dB` : "n/a"}
                         </span>
                       </div>
@@ -188,23 +203,23 @@ export default function ListenComparePage() {
                   )}
 
                   {m.asr ? (
-                    <div className="rounded-xl bg-[#f7f4eb] p-3 space-y-1.5">
+                    <div className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3 space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold text-[#1f3a2b]">Whisper Transcript</span>
-                        <span className="font-mono-metric px-2 py-0.5 rounded-full bg-[#c7e46d]/50 text-[#1f3a2b] font-semibold">
+                        <span className="font-semibold text-[#f6ba77]">Whisper Transcript</span>
+                        <span className="font-mono-metric px-2 py-0.5 rounded-full bg-[#e89149]/20 text-[#f6ba77] font-semibold">
                           WER {m.asr.wer !== null ? `${(m.asr.wer * 100).toFixed(1)}%` : "n/a"}
                         </span>
                       </div>
-                      <p className="leading-relaxed text-[#1c231f]">
+                      <p className="leading-relaxed text-[#f4f1ea]/90">
                         {m.asr.diff.map((tok, i) =>
                           tok.type === "equal" ? (
                             <span key={i}>{tok.text} </span>
                           ) : tok.type === "del" ? (
-                            <span key={i} className="text-rose-700 line-through mr-1">
+                            <span key={i} className="text-rose-400 line-through mr-1">
                               {tok.text}
                             </span>
                           ) : (
-                            <span key={i} className="text-[#1f3a2b] bg-[#c7e46d]/45 px-1 rounded mr-1 font-medium">
+                            <span key={i} className="text-[#09090b] bg-[#f6ba77] px-1 rounded mr-1 font-medium">
                               {tok.text}
                             </span>
                           )
@@ -212,7 +227,7 @@ export default function ListenComparePage() {
                       </p>
                     </div>
                   ) : (
-                    <p className="text-[11px] text-[#556259] italic">
+                    <p className="text-[11px] text-[#9b968d] italic">
                       Whisper ASR not yet run for this clip.
                     </p>
                   )}

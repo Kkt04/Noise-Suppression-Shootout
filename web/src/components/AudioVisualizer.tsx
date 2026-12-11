@@ -68,7 +68,6 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
         const samples = decoded.getChannelData(0);
         setDuration(decoded.duration);
 
-        // 1. Draw Waveform
         const wCanvas = waveRef.current;
         if (wCanvas) {
           const w = wCanvas.width;
@@ -76,10 +75,10 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
           const wctx = wCanvas.getContext("2d");
           if (wctx) {
             wctx.clearRect(0, 0, w, h);
-            wctx.fillStyle = "#f7f4eb";
+            wctx.fillStyle = "#0b0b0e";
             wctx.fillRect(0, 0, w, h);
             const step = Math.max(1, Math.floor(samples.length / w));
-            wctx.fillStyle = "#2e523d";
+            wctx.fillStyle = "#e89149";
             for (let x = 0; x < w; x++) {
               let min = 1;
               let max = -1;
@@ -96,7 +95,6 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
           }
         }
 
-        // 2. Draw Spectrogram
         const sCanvas = specRef.current;
         if (sCanvas) {
           const w = sCanvas.width;
@@ -130,10 +128,10 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
                 const db = 20 * Math.log10(mag + 1e-6);
                 const norm = Math.max(0, Math.min(1, (db + 85) / 65));
 
-                // Botanical palette: deep forest -> sage -> soft lime -> cream
-                const r = Math.round(31 + norm * 185);
-                const g = Math.round(58 + norm * 175);
-                const b = Math.round(43 + norm * 80);
+                // Molten Ink palette: obsidian -> burnt copper -> molten amber -> bone gold
+                const r = Math.round(11 + norm * 235);
+                const g = Math.round(11 + Math.pow(norm, 1.35) * 168);
+                const b = Math.round(15 + Math.pow(norm, 2.2) * 95);
                 sctx.fillStyle = `rgb(${r},${g},${b})`;
                 sctx.fillRect(c * colW, y, Math.ceil(colW), 1);
               }
@@ -155,21 +153,23 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between text-[11px] text-[#556259]">
+      <div className="flex items-center justify-between text-[11px] text-[#9b968d]">
         <span>Waveform</span>
-        <span>{loading ? "Rendering..." : `${duration.toFixed(2)}s`}</span>
+        <span className="font-mono-metric">{loading ? "Rendering..." : `${duration.toFixed(2)}s`}</span>
       </div>
       <canvas
         ref={waveRef}
         width={320}
         height={52}
-        className="w-full h-13 rounded-xl border border-[#8da38e]/20 bg-[#f7f4eb]"
+        className="w-full h-13 rounded-xl border border-white/[0.08] bg-[#0b0b0e]"
         aria-label={`${title} waveform`}
       />
 
-      <div className="flex items-center justify-between text-[11px] text-[#556259]">
+      <div className="flex items-center justify-between text-[11px] text-[#9b968d]">
         <span>Spectrogram (0–8 kHz)</span>
-        <span className="font-mono-metric text-[10px]">{hoverInfo || "Hover to inspect"}</span>
+        <span className="font-mono-metric text-[10px] text-[#f6ba77]">
+          {hoverInfo || "Hover to inspect"}
+        </span>
       </div>
       <canvas
         ref={specRef}
@@ -184,7 +184,7 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
           setHoverInfo(`${sec}s · ${hz} Hz`);
         }}
         onMouseLeave={() => setHoverInfo(null)}
-        className="w-full h-24 rounded-xl border border-[#8da38e]/20 cursor-crosshair"
+        className="w-full h-24 rounded-xl border border-white/[0.08] cursor-crosshair"
         aria-label={`${title} spectrogram`}
       />
     </div>

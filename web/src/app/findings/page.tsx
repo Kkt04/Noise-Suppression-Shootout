@@ -14,21 +14,21 @@ function renderMarkdownBlocks(md: string) {
 
     if (line.startsWith("# ")) {
       elements.push(
-        <h2 key={i} className="font-serif-display text-3xl text-[#1c231f] mt-6 mb-2">
+        <h2 key={i} className="font-serif-display text-3xl text-[#f4f1ea] mt-6 mb-2">
           {line.slice(2)}
         </h2>
       );
       i++;
     } else if (line.startsWith("## ")) {
       elements.push(
-        <h3 key={i} className="font-serif-display text-2xl text-[#1f3a2b] mt-8 mb-3 pt-4 border-t border-[#8da38e]/20">
+        <h3 key={i} className="font-serif-display text-2xl text-[#f6ba77] mt-8 mb-3 pt-4 border-t border-white/[0.08]">
           {line.slice(3)}
         </h3>
       );
       i++;
     } else if (line.startsWith("### ")) {
       elements.push(
-        <h4 key={i} className="font-semibold text-base text-[#1c231f] mt-5 mb-2">
+        <h4 key={i} className="font-semibold text-base text-[#f4f1ea] mt-5 mb-2">
           {line.slice(4)}
         </h4>
       );
@@ -54,7 +54,7 @@ function renderMarkdownBlocks(md: string) {
           <div key={`tbl-${i}`} className="overflow-x-auto my-4">
             <table className="w-full text-xs sm:text-sm border-collapse">
               <thead>
-                <tr className="border-b border-[#8da38e]/30 text-left text-[#556259]">
+                <tr className="border-b border-white/[0.12] text-left text-[#9b968d]">
                   {headers.map((h, hi) => (
                     <th key={hi} className="py-2 pr-4 font-semibold">
                       {h}
@@ -64,11 +64,13 @@ function renderMarkdownBlocks(md: string) {
               </thead>
               <tbody>
                 {rows.map((r, ri) => (
-                  <tr key={ri} className="border-b border-[#8da38e]/10">
+                  <tr key={ri} className="border-b border-white/[0.05]">
                     {r.map((cell, ci) => (
                       <td
                         key={ci}
-                        className={`py-2.5 pr-4 ${ci === 0 ? "font-semibold text-[#1f3a2b]" : "font-mono-metric text-xs text-[#1c231f]"}`}
+                        className={`py-2.5 pr-4 ${
+                          ci === 0 ? "font-semibold text-[#f6ba77]" : "font-mono-metric text-xs text-[#f4f1ea]"
+                        }`}
                       >
                         {cell}
                       </td>
@@ -87,7 +89,7 @@ function renderMarkdownBlocks(md: string) {
         i++;
       }
       elements.push(
-        <ul key={`ul-${i}`} className="list-disc pl-5 space-y-1.5 text-sm text-[#1c231f] my-3">
+        <ul key={`ul-${i}`} className="list-disc pl-5 space-y-1.5 text-sm text-[#f4f1ea]/90 my-3">
           {listItems.map((item, li) => (
             <li key={li} className="leading-relaxed">
               {item.replace(/\*\*/g, "")}
@@ -96,13 +98,12 @@ function renderMarkdownBlocks(md: string) {
         </ul>
       );
     } else if (line.startsWith("![")) {
-      // Skip raw image links since interactive charts live in Results Explorer
       i++;
     } else if (line.trim() === "") {
       i++;
     } else {
       elements.push(
-        <p key={i} className="text-sm text-[#556259] leading-relaxed my-2">
+        <p key={i} className="text-sm text-[#9b968d] leading-relaxed my-2">
           {line.replace(/\*\*/g, "").replace(/^_|_$/g, "")}
         </p>
       );
@@ -128,15 +129,15 @@ export default function FindingsPage() {
   }, []);
 
   if (loading) {
-    return <div className="py-20 text-center text-sm text-[#556259]">Loading findings report...</div>;
+    return <div className="py-20 text-center text-sm text-[#9b968d]">Loading findings report...</div>;
   }
 
   if (!data || !data.exists) {
     return (
-      <div className="rounded-3xl bg-[#fdfcf7] p-10 text-center border border-[#8da38e]/25">
-        <h1 className="font-serif-display text-3xl text-[#1c231f]">Findings Report Not Generated</h1>
-        <p className="mt-2 text-sm text-[#556259]">
-          Run <code className="font-mono-metric bg-[#ede9dc] px-2 py-0.5 rounded">python3 -m src.report</code> to generate{" "}
+      <div className="rounded-3xl ink-card p-10 text-center">
+        <h1 className="font-serif-display text-3xl text-[#f4f1ea]">Findings Report Not Generated</h1>
+        <p className="mt-2 text-sm text-[#9b968d]">
+          Run <code className="font-mono-metric bg-white/[0.06] px-2 py-0.5 rounded text-[#f6ba77]">python3 -m src.report</code> to generate{" "}
           <code className="font-mono-metric">results/findings.md</code>.
         </p>
       </div>
@@ -150,65 +151,63 @@ export default function FindingsPage() {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif-display text-4xl text-[#1c231f]">Research Findings</h1>
-          <p className="mt-1 text-sm text-[#556259]">
-            Auto-generated directly from <code className="font-mono-metric bg-[#ede9dc] px-1.5 py-0.5 rounded">results/findings.md</code>. No numbers are hand-written or fabricated.
+          <h1 className="font-serif-display text-4xl text-[#f4f1ea]">Research Findings</h1>
+          <p className="mt-1 text-sm text-[#9b968d]">
+            Auto-generated directly from <code className="font-mono-metric bg-white/[0.06] px-1.5 py-0.5 rounded text-[#f6ba77]">results/findings.md</code>. No numbers are hand-written or fabricated.
           </p>
         </div>
         <div className="flex gap-2">
           <a
             href="/api/download?file=findings.md"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1f3a2b] text-[#f7f4eb] text-xs font-semibold"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#e89149] text-[#09090b] text-xs font-semibold"
           >
             <Download className="w-3.5 h-3.5" />
             <span>findings.md</span>
           </a>
           <a
             href="/api/download?file=summary.csv"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#fdfcf7] border border-[#8da38e]/30 text-xs font-semibold text-[#1f3a2b]"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/[0.05] border border-white/[0.1] text-xs font-semibold text-[#f4f1ea]"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5 text-[#e89149]" />
             <span>summary.csv</span>
           </a>
         </div>
       </div>
 
-      {/* Transparency Banner: Tested vs Skipped vs Unavailable */}
       <div className="grid md:grid-cols-3 gap-4">
-        <div className="rounded-2xl bg-[#fdfcf7] p-4 border border-[#8da38e]/25">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#1f3a2b] mb-2">
+        <div className="rounded-2xl ink-card p-4">
+          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300 mb-2">
             <CheckCircle2 className="w-4 h-4" />
             <span>Tested Methods ({tested.length})</span>
           </div>
-          <p className="text-xs text-[#556259]">{tested.map((m) => m.id).join(", ")}</p>
+          <p className="text-xs text-[#9b968d]">{tested.map((m) => m.id).join(", ")}</p>
         </div>
 
-        <div className="rounded-2xl bg-[#fdfcf7] p-4 border border-amber-200">
-          <div className="flex items-center gap-2 text-xs font-semibold text-amber-900 mb-2">
+        <div className="rounded-2xl ink-card p-4 border-amber-500/30">
+          <div className="flex items-center gap-2 text-xs font-semibold text-amber-300 mb-2">
             <AlertTriangle className="w-4 h-4" />
             <span>Configured but Skipped ({skipped.length})</span>
           </div>
-          <p className="text-xs text-amber-800">
+          <p className="text-xs text-amber-200/80">
             {skipped.length > 0 ? skipped.map((m) => m.id).join(", ") : "None"}
           </p>
         </div>
 
-        <div className="rounded-2xl bg-[#fdfcf7] p-4 border border-[#8da38e]/25">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#1c231f] mb-2">
-            <XCircle className="w-4 h-4 text-[#556259]" />
+        <div className="rounded-2xl ink-card p-4">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#f4f1ea] mb-2">
+            <XCircle className="w-4 h-4 text-[#9b968d]" />
             <span>Unavailable / Partial Metrics</span>
           </div>
-          <p className="text-xs text-[#556259]">
+          <p className="text-xs text-[#9b968d]">
             PESQ: {data.pesq_available ? "Available" : "Unavailable"} · Whisper WER:{" "}
             {data.asr_clips_evaluated}/{data.total_clips} clips evaluated
           </p>
         </div>
       </div>
 
-      {/* Rendered Markdown Report */}
-      <article className="rounded-3xl bg-[#fdfcf7] p-6 sm:p-10 border border-[#8da38e]/20 shadow-sm">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#556259] mb-2">
-          <FileText className="w-3.5 h-3.5" />
+      <article className="rounded-3xl ink-card p-6 sm:p-10">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#9b968d] mb-2">
+          <FileText className="w-3.5 h-3.5 text-[#e89149]" />
           <span>results/findings.md</span>
         </div>
         {renderMarkdownBlocks(data.markdown)}

@@ -44,55 +44,55 @@ export function AudioOrb({ size = 340, compact = false }: AudioOrbProps) {
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
     camera.position.z = 4.2;
 
-    // Lighting matching warm ivory / sage / forest / lime palette
-    const ambient = new THREE.AmbientLight(0xf7f4eb, 1.4);
+    // Molten Ink lighting: obsidian specular + warm amber/copper rim
+    const ambient = new THREE.AmbientLight(0x2a2420, 1.5);
     scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight(0xc7e46d, 2.2);
+    const keyLight = new THREE.DirectionalLight(0xf6ba77, 2.8);
     keyLight.position.set(3, 3, 4);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x1f3a2b, 1.8);
+    const rimLight = new THREE.DirectionalLight(0xb85c23, 2.2);
     rimLight.position.set(-3, -2, -2);
     scene.add(rimLight);
 
-    const fillLight = new THREE.PointLight(0x8da38e, 2.5, 10);
-    fillLight.position.set(0, 2, 2.5);
+    const fillLight = new THREE.PointLight(0xe89149, 3.0, 10);
+    fillLight.position.set(0, 1.5, 2.8);
     scene.add(fillLight);
 
-    // Organic outer mesh
+    // Liquid obsidian outer shell
     const geo = new THREE.IcosahedronGeometry(1.18, 5);
     const basePos = geo.attributes.position.array.slice() as Float32Array;
 
     const mat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color("#4f7c5d"),
-      emissive: new THREE.Color("#1f3a2b"),
-      emissiveIntensity: 0.32,
-      roughness: 0.28,
-      metalness: 0.12,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.2,
+      color: new THREE.Color("#1b191d"),
+      emissive: new THREE.Color("#6b2f0e"),
+      emissiveIntensity: 0.45,
+      roughness: 0.18,
+      metalness: 0.72,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.12,
     });
     const orb = new THREE.Mesh(geo, mat);
     scene.add(orb);
 
-    // Subtle botanical wireframe halo
+    // Molten gold wireframe lattice
     const wireGeo = new THREE.IcosahedronGeometry(1.32, 2);
     const wireMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color("#c7e46d"),
+      color: new THREE.Color("#e89149"),
       wireframe: true,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.2,
     });
     const halo = new THREE.Mesh(wireGeo, wireMat);
     scene.add(halo);
 
-    // Inner glowing core
+    // Molten inner ember core
     const coreGeo = new THREE.SphereGeometry(0.62, 32, 32);
     const coreMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color("#c7e46d"),
+      color: new THREE.Color("#f6ba77"),
       transparent: true,
-      opacity: 0.35,
+      opacity: 0.3,
     });
     const core = new THREE.Mesh(coreGeo, coreMat);
     scene.add(core);
@@ -113,7 +113,7 @@ export function AudioOrb({ size = 340, compact = false }: AudioOrbProps) {
 
       const posAttr = geo.attributes.position;
       const count = posAttr.count;
-      const dispScale = 0.045 + smoothAmp * 0.24;
+      const dispScale = 0.045 + smoothAmp * 0.25;
 
       for (let i = 0; i < count; i++) {
         const ix = i * 3;
@@ -142,10 +142,10 @@ export function AudioOrb({ size = 340, compact = false }: AudioOrbProps) {
 
       halo.scale.setScalar(1.02 + smoothAmp * 0.22);
       halo.rotation.y -= prefersReduced ? 0 : 0.002 + smoothAmp * 0.01;
-      wireMat.opacity = 0.16 + smoothAmp * 0.35;
+      wireMat.opacity = 0.14 + smoothAmp * 0.38;
 
       core.scale.setScalar(0.85 + smoothAmp * 0.45);
-      coreMat.opacity = 0.24 + smoothAmp * 0.4;
+      coreMat.opacity = 0.22 + smoothAmp * 0.45;
 
       renderer!.render(scene, camera);
     };
@@ -177,7 +177,6 @@ export function AudioOrb({ size = 340, compact = false }: AudioOrbProps) {
 
   return (
     <div className="relative flex flex-col items-center justify-center select-none">
-      {/* Concentric ripple aura */}
       <div
         className="relative flex items-center justify-center"
         style={{ width: size, height: size }}
@@ -186,12 +185,12 @@ export function AudioOrb({ size = 340, compact = false }: AudioOrbProps) {
           className="absolute inset-4 rounded-full transition-transform duration-300 pointer-events-none"
           style={{
             background:
-              "radial-gradient(circle, rgba(199,228,109,0.28) 0%, rgba(141,163,142,0.12) 52%, rgba(247,244,235,0) 74%)",
+              "radial-gradient(circle, rgba(232,145,73,0.28) 0%, rgba(184,92,35,0.1) 52%, rgba(9,9,11,0) 74%)",
             transform: `scale(${1 + amplitude * 0.22})`,
           }}
         />
         <div
-          className="absolute inset-10 rounded-full border border-[#8da38e]/25 transition-transform duration-200 pointer-events-none"
+          className="absolute inset-10 rounded-full border border-[#e89149]/25 transition-transform duration-200 pointer-events-none"
           style={{ transform: `scale(${1 + amplitude * 0.32})` }}
         />
         <div
@@ -201,7 +200,6 @@ export function AudioOrb({ size = 340, compact = false }: AudioOrbProps) {
         />
       </div>
 
-      {/* Equalizer bars */}
       {!compact && (
         <div className="mt-1 flex flex-col items-center gap-2">
           <div className="flex items-end justify-center gap-1 h-7" aria-hidden="true">
@@ -213,14 +211,14 @@ export function AudioOrb({ size = 340, compact = false }: AudioOrbProps) {
                   className="w-1 rounded-full transition-all duration-75"
                   style={{
                     height: `${h}px`,
-                    backgroundColor: isPlaying ? "#1f3a2b" : "#8da38e",
-                    opacity: isPlaying ? 0.85 : 0.45,
+                    backgroundColor: isPlaying ? "#f6ba77" : "#e89149",
+                    opacity: isPlaying ? 0.95 : 0.35,
                   }}
                 />
               );
             })}
           </div>
-          <span className="text-xs tracking-wide uppercase text-[#556259] font-medium">
+          <span className="text-xs tracking-wide uppercase text-[#9b968d] font-medium">
             {isPlaying ? `Reacting to ${activeLabel || "audio"}` : "Idle — play any clip to animate"}
           </span>
         </div>

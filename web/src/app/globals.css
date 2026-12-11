@@ -1,16 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --ivory: #f7f4eb;
-  --ivory-card: #fdfcf7;
-  --ivory-muted: #ede9dc;
-  --sage: #8da38e;
-  --sage-light: #cddbc9;
-  --forest: #1f3a2b;
-  --forest-soft: #2e523d;
-  --lime: #c7e46d;
-  --charcoal: #1c231f;
-  --charcoal-muted: #556259;
+  --ink-bg: #09090b;
+  --ink-surface: #111115;
+  --ink-elevated: #18181e;
+  --ink-border: rgba(255, 255, 255, 0.08);
+  --molten: #e89149;
+  --molten-bright: #f6ba77;
+  --molten-deep: #b85c23;
+  --bone: #f4f1ea;
+  --ash: #9b968d;
 }
 
 html {
@@ -18,8 +17,8 @@ html {
 }
 
 body {
-  background-color: var(--ivory);
-  color: var(--charcoal);
+  background-color: var(--ink-bg);
+  color: var(--bone);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -32,12 +31,18 @@ body {
   font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Subtle organic background aura */
-.botanical-aura {
+/* Molten Ink ambient background */
+.molten-aura {
   background:
-    radial-gradient(60% 50% at 75% 20%, rgba(199, 228, 109, 0.22) 0%, rgba(199, 228, 109, 0) 70%),
-    radial-gradient(50% 45% at 15% 75%, rgba(141, 163, 142, 0.2) 0%, rgba(141, 163, 142, 0) 70%),
-    linear-gradient(180deg, #f7f4eb 0%, #f3efe3 100%);
+    radial-gradient(55% 45% at 72% 14%, rgba(232, 145, 73, 0.14) 0%, rgba(232, 145, 73, 0) 70%),
+    radial-gradient(45% 40% at 18% 72%, rgba(184, 92, 35, 0.1) 0%, rgba(184, 92, 35, 0) 70%),
+    linear-gradient(180deg, #09090b 0%, #0d0d11 100%);
+}
+
+.ink-card {
+  background: linear-gradient(180deg, rgba(24, 24, 30, 0.72) 0%, rgba(17, 17, 21, 0.9) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.75);
 }
 
 @media (prefers-reduced-motion: reduce) {
