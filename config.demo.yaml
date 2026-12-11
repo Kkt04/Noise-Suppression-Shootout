@@ -1,0 +1,16 @@
+# Synthetic demo config: ONLY for smoke-testing the pipeline (no real speech, ASR numbers meaningless)
+sample_rate: 16000
+seed: 42
+n_clips: 12
+min_dur: 2.0
+max_dur: 15.0
+snrs_db: [0, 5, 10, 20]
+noise_categories: [keyboard_typing, vacuum_cleaner, engine, rain, door_wood_knock]
+methods: [noisy, noisereduce, spectral_subtraction, rnnoise, deepfilternet]
+asr_backend: whisper
+whisper_model: base
+bootstrap_samples: 500
+paths:
+  data: data_demo
+  outputs: outputs_demo
+  results: results_demo

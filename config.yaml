@@ -1,0 +1,18 @@
+# Noise Suppression Shootout - main config
+sample_rate: 16000
+seed: 42
+n_clips: 100            # LibriSpeech utterances to sample
+min_dur: 2.0            # seconds
+max_dur: 15.0
+snrs_db: [0, 5, 10, 20]
+# ESC-50 class names (see data/noise/meta/esc50.csv). Leave [] to use every noise file found.
+noise_categories: [keyboard_typing, vacuum_cleaner, engine, rain, door_wood_knock]
+# "noisy" = no denoising baseline. Unavailable methods are skipped with a warning.
+methods: [noisy, noisereduce, spectral_subtraction, rnnoise, deepfilternet]
+asr_backend: whisper    # whisper | faster-whisper
+whisper_model: base
+bootstrap_samples: 2000
+paths:
+  data: data
+  outputs: outputs
+  results: results

@@ -1,0 +1,14 @@
+data/clean/*
+!data/clean/.gitkeep
+data/noise/*
+!data/noise/.gitkeep
+data/noisy/
+data/*.csv
+outputs/
+results/
+data_demo/
+outputs_demo/
+results_demo/
+__pycache__/
+.pytest_cache/
+.venv/

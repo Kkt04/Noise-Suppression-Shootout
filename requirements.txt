@@ -1,0 +1,18 @@
+numpy
+scipy
+librosa
+soundfile
+pandas
+jiwer
+matplotlib
+pystoi
+noisereduce
+streamlit
+pyyaml
+pytest
+tqdm
+openai-whisper        # or: faster-whisper (set asr_backend in config.yaml)
+# --- optional (pipeline skips them gracefully if missing) ---
+# pyrnnoise            # RNNoise denoiser
+# deepfilternet        # DeepFilterNet denoiser (needs torch)
+# pesq                 # PESQ metric (needs a C compiler on some systems)
