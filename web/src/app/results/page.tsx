@@ -165,71 +165,128 @@ export default function ResultsExplorerPage() {
     return out.sort((a, b) => a.snr - b.snr || a.method.localeCompare(b.method));
   }, [filteredRows]);
 
+  const allCatsSelected = allCats.length > 0 && selCats.length === allCats.length;
+  const allSnrsSelected = allSnrs.length > 0 && selSnrs.length === allSnrs.length;
+
+  const meanOf = (vals: Array<number | null>): number | null => {
+    const valid = vals.filter((v): v is number => v !== null);
+    return valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
+  };
+
   const werChartData = useMemo(() => {
     if (!data) return [];
-    return selSnrs.map((snr) => {
+    const sortedSnrs = [...selSnrs].sort((a, b) => a - b);
+    return sortedSnrs.map((snr) => {
       const row: Record<string, number | string | null> = { snr: `${snr} dB` };
       for (const m of selMethods) {
-        const match = data.summary.find((s) => s.method === m && s.snr === snr);
-        if (match && match.wer !== null) {
-          row[m] = Number((match.wer * 100).toFixed(1));
+        if (allCatsSelected) {
+          const match = data.summary.find((s) => s.method === m && s.snr === snr);
+          if (match && match.wer !== null) {
+            row[m] = Number((match.wer * 100).toFixed(1));
+          }
+        } else {
+          const slice = filteredRows.filter((r) => r.method === m && r.snr === snr);
+          const avgWer = meanOf(slice.map((r) => r.wer));
+          if (avgWer !== null) {
+            row[m] = Number((avgWer * 100).toFixed(1));
+          }
         }
       }
       return row;
     });
-  }, [data, selMethods, selSnrs]);
+  }, [data, selMethods, selSnrs, allCatsSelected, filteredRows]);
 
   const qualityChartData = useMemo(() => {
     if (!data) return [];
-    return selSnrs.map((snr) => {
+    const sortedSnrs = [...selSnrs].sort((a, b) => a - b);
+    return sortedSnrs.map((snr) => {
       const row: Record<string, number | string | number[] | null> = { snr: `${snr} dB` };
       for (const m of selMethods) {
-        const match = data.summary.find((s) => s.method === m && s.snr === snr);
-        if (match) {
-          row[`${m}_stoi`] = match.stoi !== null ? Number(match.stoi.toFixed(3)) : null;
-          if (match.stoi !== null && match.stoi_lo !== null && match.stoi_hi !== null) {
-            row[`${m}_stoi_err`] = [
-              Number((match.stoi - match.stoi_lo).toFixed(3)),
-              Number((match.stoi_hi - match.stoi).toFixed(3)),
-            ];
+        if (allCatsSelected) {
+          const match = data.summary.find((s) => s.method === m && s.snr === snr);
+          if (match) {
+            row[`${m}_stoi`] = match.stoi !== null ? Number(match.stoi.toFixed(3)) : null;
+            if (match.stoi !== null && match.stoi_lo !== null && match.stoi_hi !== null) {
+              row[`${m}_stoi_err`] = [
+                Number((match.stoi - match.stoi_lo).toFixed(3)),
+                Number((match.stoi_hi - match.stoi).toFixed(3)),
+              ];
+            }
+            row[`${m}_sisdr`] = match.sisdr !== null ? Number(match.sisdr.toFixed(2)) : null;
+            if (match.sisdr !== null && match.sisdr_lo !== null && match.sisdr_hi !== null) {
+              row[`${m}_sisdr_err`] = [
+                Number((match.sisdr - match.sisdr_lo).toFixed(2)),
+                Number((match.sisdr_hi - match.sisdr).toFixed(2)),
+              ];
+            }
           }
-          row[`${m}_sisdr`] = match.sisdr !== null ? Number(match.sisdr.toFixed(2)) : null;
-          if (match.sisdr !== null && match.sisdr_lo !== null && match.sisdr_hi !== null) {
-            row[`${m}_sisdr_err`] = [
-              Number((match.sisdr - match.sisdr_lo).toFixed(2)),
-              Number((match.sisdr_hi - match.sisdr).toFixed(2)),
-            ];
-          }
+        } else {
+          const slice = filteredRows.filter((r) => r.method === m && r.snr === snr);
+          const avgStoi = meanOf(slice.map((r) => r.stoi));
+          const avgSisdr = meanOf(slice.map((r) => r.sisdr));
+          row[`${m}_stoi`] = avgStoi !== null ? Number(avgStoi.toFixed(3)) : null;
+          row[`${m}_sisdr`] = avgSisdr !== null ? Number(avgSisdr.toFixed(2)) : null;
         }
       }
       return row;
     });
-  }, [data, selMethods, selSnrs]);
+  }, [data, selMethods, selSnrs, allCatsSelected, filteredRows]);
 
   const deltaWerGrid = useMemo(() => {
     if (!data) return [];
+    const sortedSnrs = [...selSnrs].sort((a, b) => a - b);
     const denoisers = selMethods.filter((m) => m !== "noisy");
     return denoisers.map((m) => {
-      const cells = selSnrs.map((snr) => {
-        const dRow = data.summary.find((s) => s.method === m && s.snr === snr);
-        const nRow = data.summary.find((s) => s.method === "noisy" && s.snr === snr);
-        if (dRow?.wer != null && nRow?.wer != null) {
-          return { snr, delta: (dRow.wer - nRow.wer) * 100 };
+      const cells = sortedSnrs.map((snr) => {
+        if (allCatsSelected) {
+          const dRow = data.summary.find((s) => s.method === m && s.snr === snr);
+          const nRow = data.summary.find((s) => s.method === "noisy" && s.snr === snr);
+          if (dRow?.wer != null && nRow?.wer != null) {
+            return { snr, delta: (dRow.wer - nRow.wer) * 100 };
+          }
+          return { snr, delta: null };
+        }
+        const dWer = meanOf(filteredRows.filter((r) => r.method === m && r.snr === snr).map((r) => r.wer));
+        const nWer = meanOf(
+          data.rows
+            .filter((r) => r.method === "noisy" && r.snr === snr && selCats.includes(r.noise_category))
+            .map((r) => r.wer)
+        );
+        if (dWer !== null && nWer !== null) {
+          return { snr, delta: (dWer - nWer) * 100 };
         }
         return { snr, delta: null };
       });
       return { method: m, cells };
     });
-  }, [data, selMethods, selSnrs]);
+  }, [data, selMethods, selSnrs, selCats, allCatsSelected, filteredRows]);
 
   const hasWer = werChartData.some((r) => selMethods.some((m) => r[m] !== undefined));
 
   const filteredCategoryRows = useMemo(() => {
     if (!data) return [];
-    return data.by_category.filter(
-      (c) => selMethods.includes(c.method) && selCats.includes(c.noise_category)
-    );
-  }, [data, selMethods, selCats]);
+    if (allSnrsSelected) {
+      return data.by_category.filter(
+        (c) => selMethods.includes(c.method) && selCats.includes(c.noise_category)
+      );
+    }
+    const groups = new Map<string, typeof filteredRows>();
+    for (const r of filteredRows) {
+      const k = `${r.method}__${r.noise_category}`;
+      const arr = groups.get(k) || [];
+      arr.push(r);
+      groups.set(k, arr);
+    }
+    return Array.from(groups.values())
+      .map((arr) => ({
+        method: arr[0].method,
+        noise_category: arr[0].noise_category,
+        stoi: meanOf(arr.map((x) => x.stoi)),
+        sisdr: meanOf(arr.map((x) => x.sisdr)),
+        wer: meanOf(arr.map((x) => x.wer)),
+      }))
+      .sort((a, b) => a.method.localeCompare(b.method) || a.noise_category.localeCompare(b.noise_category));
+  }, [data, selMethods, selCats, allSnrsSelected, filteredRows]);
 
   const totalCatPages = Math.max(1, Math.ceil(filteredCategoryRows.length / CATEGORY_PAGE_SIZE));
 
