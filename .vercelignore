@@ -1,0 +1,10 @@
+data/
+outputs/
+.venv/
+results/_backup_before_category_fix/
+web/node_modules/
+web/.next/
+docs/
+__pycache__/
+.pytest_cache/
+.git/

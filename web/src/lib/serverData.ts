@@ -1,8 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
 
-// Resolve repository root (one level above web/)
-export const REPO_ROOT = path.resolve(process.cwd(), "..");
+// Resolve repository root (supports running from repo root, web/, or Vercel serverless bundle)
+export const REPO_ROOT = fs.existsSync(path.join(process.cwd(), "results"))
+  ? process.cwd()
+  : path.resolve(process.cwd(), "..");
 
 export const METHOD_DESCRIPTIONS: Record<
   string,
