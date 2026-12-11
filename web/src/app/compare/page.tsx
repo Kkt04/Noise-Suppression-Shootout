@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Play, Shuffle, Volume2 } from "lucide-react";
-import { AudioOrb } from "@/components/AudioOrb";
+import { AsciiVoiceOrb, createAudioLevel } from "@/components/ui/ascii-voice-orb";
 import { AudioVisualizer } from "@/components/AudioVisualizer";
 import {
   RevealFromLeft,
@@ -13,7 +13,6 @@ import {
 } from "@/components/DesignSystem";
 import { MetricInfoBadge } from "@/components/TooltipGlossary";
 import { PageSkeleton } from "@/components/PageSkeleton";
-import { useSharedAudio } from "@/lib/audioContext";
 import type { ClipDetailData, ClipItem } from "@/lib/types";
 
 export default function ListenComparePage() {
@@ -22,7 +21,52 @@ export default function ListenComparePage() {
   const [selectedSnr, setSelectedSnr] = useState<number>(0);
   const [detail, setDetail] = useState<ClipDetailData | null>(null);
   const [loading, setLoading] = useState(true);
-  const { activeUrl, isPlaying, playUrl } = useSharedAudio();
+  const [playingUrl, setPlayingUrl] = useState<string | null>(null);
+
+  const audioRefs = useRef<Record<string, HTMLAudioElement | null>>({});
+  const levelCleanupRef = useRef<(() => void) | null>(null);
+  const levelGetterRef = useRef<(() => number) | null>(null);
+  const attachedElRef = useRef<HTMLAudioElement | null>(null);
+
+  const handleAudioPlay = useCallback((url: string, el: HTMLAudioElement) => {
+    Object.entries(audioRefs.current).forEach(([k, other]) => {
+      if (k !== url && other && !other.paused) {
+        other.pause();
+      }
+    });
+    if (attachedElRef.current !== el) {
+      levelCleanupRef.current?.();
+      const { getLevel, cleanup } = createAudioLevel(el);
+      levelGetterRef.current = getLevel;
+      levelCleanupRef.current = cleanup;
+      attachedElRef.current = el;
+    }
+    setPlayingUrl(url);
+  }, []);
+
+  const toggleCardPlay = useCallback((url: string) => {
+    const el = audioRefs.current[url];
+    if (!el) return;
+    if (el.paused) {
+      el.play().catch(() => {});
+    } else {
+      el.pause();
+    }
+  }, []);
+
+  useEffect(() => {
+    setPlayingUrl(null);
+    return () => {
+      levelCleanupRef.current?.();
+    };
+  }, [selectedClip, selectedSnr]);
+
+  const getOrbLevel = useCallback(() => {
+    if (playingUrl && levelGetterRef.current) {
+      return levelGetterRef.current();
+    }
+    return 0;
+  }, [playingUrl]);
 
   useEffect(() => {
     fetch("/api/clips")
@@ -73,13 +117,18 @@ export default function ListenComparePage() {
           </p>
         </RevealFromLeft>
         <RevealFromRight className="flex items-center gap-4 shrink-0">
-          <AudioOrb size={120} compact />
-          <div className="text-xs text-[var(--text-muted)] max-w-[150px]">
+          <AsciiVoiceOrb
+            size={165}
+            preset="lilac"
+            getAudioLevel={getOrbLevel}
+            isPlaying={Boolean(playingUrl)}
+          />
+          <div className="text-xs text-[var(--text-muted)] max-w-[155px]">
             <div className="flex items-center gap-1.5 font-semibold text-[var(--accent)] mb-0.5">
               <Volume2 className="w-3.5 h-3.5" />
-              <span>Live Orb</span>
+              <span>ASCII Voice Orb</span>
             </div>
-            Reacts to whichever audio card you play below.
+            Reacts to real audio amplitude from any player below.
           </div>
         </RevealFromRight>
       </div>
@@ -157,9 +206,9 @@ export default function ListenComparePage() {
       {detail && (
         <StaggerGrid className="grid md:grid-cols-2 xl:grid-cols-4 gap-5">
           {detail.methods.map((m) => {
-            const playingThis = isPlaying && activeUrl === m.audio_url;
+            const playingThis = playingUrl === m.audio_url;
             return (
-              <StaggerItem key={m.method}>
+              <StaggerItem key={m.audio_url}>
                 <div className="rounded-3xl pastel-card p-5 h-full flex flex-col justify-between gap-4">
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
@@ -168,7 +217,8 @@ export default function ListenComparePage() {
                         <span className="text-[11px] text-[var(--text-muted)]">{m.type}</span>
                       </div>
                       <button
-                        onClick={() => playUrl(m.audio_url, `${m.label} @ ${detail.snr} dB`)}
+                        type="button"
+                        onClick={() => toggleCardPlay(m.audio_url)}
                         className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
                           playingThis
                             ? "bg-[var(--accent)] text-[var(--accent-contrast)] shadow-md"
@@ -180,7 +230,19 @@ export default function ListenComparePage() {
                       </button>
                     </div>
 
-                    <audio controls preload="none" src={m.audio_url} className="w-full h-9" />
+                    <audio
+                      ref={(el) => {
+                        audioRefs.current[m.audio_url] = el;
+                      }}
+                      controls
+                      preload="metadata"
+                      src={m.audio_url}
+                      crossOrigin="anonymous"
+                      onPlay={(e) => handleAudioPlay(m.audio_url, e.currentTarget)}
+                      onPause={() => setPlayingUrl((cur) => (cur === m.audio_url ? null : cur))}
+                      onEnded={() => setPlayingUrl((cur) => (cur === m.audio_url ? null : cur))}
+                      className="w-full h-9"
+                    />
 
                     <AudioVisualizer audioUrl={m.audio_url} title={m.label} />
                   </div>

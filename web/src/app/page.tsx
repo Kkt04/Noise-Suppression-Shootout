@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { AudioOrb } from "@/components/AudioOrb";
+import { createAudioLevel } from "@/lib/audioLevel";
 import { MeadowBackdrop } from "@/components/MeadowHeroArt";
 import {
   RevealFromLeft,
@@ -23,7 +24,6 @@ import {
   StaggerItem,
 } from "@/components/DesignSystem";
 import { AnimatedCounter, MetricInfoBadge } from "@/components/TooltipGlossary";
-import { useSharedAudio } from "@/lib/audioContext";
 import type { OverviewData } from "@/lib/types";
 
 const STEPS = [
@@ -61,7 +61,11 @@ export default function OverviewPage() {
   const [data, setData] = useState<OverviewData | null>(null);
   const [activeStep, setActiveStep] = useState<number>(0);
   const [sampleMethod, setSampleMethod] = useState<string>("noisy");
-  const { playUrl, isPlaying, activeUrl } = useSharedAudio();
+  const [isSamplePlaying, setIsSamplePlaying] = useState(false);
+
+  const heroAudioRef = useRef<HTMLAudioElement | null>(null);
+  const levelGetterRef = useRef<(() => number) | null>(null);
+  const levelCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     fetch("/api/overview")
@@ -75,7 +79,34 @@ export default function OverviewPage() {
   const sampleClip = "1089-134686-0001";
   const sampleSnr = 0;
   const sampleUrl = `/api/audio?method=${sampleMethod}&clip=${sampleClip}&snr=${sampleSnr}`;
-  const isSamplePlaying = isPlaying && activeUrl === sampleUrl;
+
+  useEffect(() => {
+    const el = heroAudioRef.current;
+    if (!el) return;
+    const { getLevel, cleanup } = createAudioLevel(el);
+    levelGetterRef.current = getLevel;
+    levelCleanupRef.current = cleanup;
+    return () => cleanup();
+  }, []);
+
+  const toggleSample = useCallback(() => {
+    const el = heroAudioRef.current;
+    if (!el) return;
+    if (el.paused) el.play().catch(() => {});
+    else el.pause();
+  }, []);
+
+  const switchSampleMethod = useCallback((m: string) => {
+    setSampleMethod(m);
+    const el = heroAudioRef.current;
+    if (!el) return;
+    el.src = `/api/audio?method=${m}&clip=${sampleClip}&snr=${sampleSnr}`;
+    el.play().catch(() => {});
+  }, []);
+
+  const getHeroLevel = useCallback(() => {
+    return isSamplePlaying && levelGetterRef.current ? levelGetterRef.current() : 0;
+  }, [isSamplePlaying]);
 
   return (
     <div className="space-y-20">
@@ -120,11 +151,22 @@ export default function OverviewPage() {
               </Link>
             </div>
 
-            {/* Interactive Audio Preview Pill */}
-            <div className="pt-2">
+            {/* Interactive Audio Preview Pill + Compact ASCII Orb */}
+            <div className="pt-2 flex flex-wrap items-center gap-3">
+              <audio
+                ref={heroAudioRef}
+                src={sampleUrl}
+                preload="none"
+                crossOrigin="anonymous"
+                onPlay={() => setIsSamplePlaying(true)}
+                onPause={() => setIsSamplePlaying(false)}
+                onEnded={() => setIsSamplePlaying(false)}
+                className="hidden"
+              />
               <div className="inline-flex flex-wrap items-center gap-2 p-2 rounded-2xl bg-[var(--bg-input)] border border-[var(--hairline)] shadow-xs">
                 <button
-                  onClick={() => playUrl(sampleUrl, `${sampleMethod} @ 0 dB`)}
+                  type="button"
+                  onClick={toggleSample}
                   className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold hover:opacity-90 transition-opacity"
                 >
                   {isSamplePlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -133,11 +175,9 @@ export default function OverviewPage() {
                 <div className="flex items-center gap-1 text-xs">
                   {["clean", "noisy", "noisereduce", "spectral_subtraction"].map((m) => (
                     <button
+                      type="button"
                       key={m}
-                      onClick={() => {
-                        setSampleMethod(m);
-                        playUrl(`/api/audio?method=${m}&clip=${sampleClip}&snr=${sampleSnr}`, `${m} @ 0 dB`);
-                      }}
+                      onClick={() => switchSampleMethod(m)}
                       className={`px-2.5 py-1.5 rounded-lg transition-colors ${
                         sampleMethod === m
                           ? "bg-[var(--bg-subtle)] text-[var(--accent)] font-semibold"
@@ -185,7 +225,12 @@ export default function OverviewPage() {
                   </motion.div>
                 </>
               )}
-              <AudioOrb size={300} />
+              <AudioOrb
+                size={300}
+                getAudioLevel={getHeroLevel}
+                isPlaying={isSamplePlaying}
+                activeLabel={`${sampleMethod} @ 0 dB`}
+              />
             </div>
           </motion.div>
         </div>

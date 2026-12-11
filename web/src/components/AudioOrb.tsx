@@ -8,17 +8,30 @@ import { useTheme } from "@/lib/themeContext";
 interface AudioOrbProps {
   size?: number;
   compact?: boolean;
+  getAudioLevel?: () => number;
+  isPlaying?: boolean;
+  activeLabel?: string | null;
 }
 
-export function AudioOrb({ size = 320, compact = false }: AudioOrbProps) {
+export function AudioOrb({
+  size = 320,
+  compact = false,
+  getAudioLevel,
+  isPlaying: externalPlaying,
+  activeLabel: externalLabel,
+}: AudioOrbProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const { isPlaying, amplitude, bins, activeLabel } = useSharedAudio();
+  const shared = useSharedAudio();
+  const isPlaying = externalPlaying !== undefined ? externalPlaying : shared.isPlaying;
+  const activeLabel = externalLabel !== undefined ? externalLabel : shared.activeLabel;
+  const amplitude = getAudioLevel && isPlaying ? getAudioLevel() : shared.amplitude;
+  const bins = shared.bins;
   const { theme } = useTheme();
 
-  const audioStateRef = useRef({ isPlaying, amplitude, bins });
+  const audioStateRef = useRef({ isPlaying, amplitude, bins, getAudioLevel });
   useEffect(() => {
-    audioStateRef.current = { isPlaying, amplitude, bins };
-  }, [isPlaying, amplitude, bins]);
+    audioStateRef.current = { isPlaying, amplitude, bins, getAudioLevel };
+  }, [isPlaying, amplitude, bins, getAudioLevel]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -102,8 +115,9 @@ export function AudioOrb({ size = 320, compact = false }: AudioOrbProps) {
 
     const animate = () => {
       rafId = requestAnimationFrame(animate);
-      const { isPlaying: playing, amplitude: amp, bins: curBins } = audioStateRef.current;
-      const targetAmp = playing ? Math.max(0.08, amp) : 0;
+      const { isPlaying: playing, amplitude: amp, bins: curBins, getAudioLevel: levelFn } = audioStateRef.current;
+      const liveAmp = playing && levelFn ? levelFn() : amp;
+      const targetAmp = playing ? Math.max(0.08, liveAmp) : 0;
       smoothAmp += (targetAmp - smoothAmp) * 0.14;
 
       if (!prefersReduced) {

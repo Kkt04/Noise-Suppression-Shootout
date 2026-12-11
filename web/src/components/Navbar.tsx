@@ -4,8 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { BookOpen, Moon, Pause, Sun, Volume2 } from "lucide-react";
-import { useSharedAudio } from "@/lib/audioContext";
+import { BookOpen, Moon, Sun } from "lucide-react";
 import { useTheme } from "@/lib/themeContext";
 import { GlossaryModal } from "./TooltipGlossary";
 
@@ -19,7 +18,6 @@ const NAV_ITEMS = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const { isPlaying, activeLabel, stop } = useSharedAudio();
   const { theme, toggleTheme } = useTheme();
   const [glossaryOpen, setGlossaryOpen] = useState(false);
   const reduced = useReducedMotion();
@@ -69,18 +67,6 @@ export function Navbar() {
           </nav>
 
           <div className="flex items-center gap-2">
-            {isPlaying && (
-              <button
-                onClick={stop}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--accent)]/30 text-[var(--accent)] text-xs font-medium hover:opacity-85 transition-opacity"
-                title="Stop audio playback"
-              >
-                <Volume2 className="w-3.5 h-3.5 animate-pulse" />
-                <span className="max-w-[120px] truncate">{activeLabel || "Playing"}</span>
-                <Pause className="w-3 h-3 ml-0.5" />
-              </button>
-            )}
-
             <button
               type="button"
               onClick={toggleTheme}

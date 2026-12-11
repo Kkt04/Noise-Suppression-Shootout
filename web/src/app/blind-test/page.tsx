@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CheckCircle2, Download, EyeOff, Pause, Play, Shuffle } from "lucide-react";
 import { AudioOrb } from "@/components/AudioOrb";
+import { createAudioLevel } from "@/lib/audioLevel";
 import { RevealFromLeft, RevealFromRight, RevealUp } from "@/components/DesignSystem";
 import { PageSkeleton } from "@/components/PageSkeleton";
-import { useSharedAudio } from "@/lib/audioContext";
 import { useTheme } from "@/lib/themeContext";
 import type { ClipItem, ListeningSummary } from "@/lib/types";
 
@@ -41,8 +41,52 @@ export default function BlindTestPage() {
   const [preference, setPreference] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [playingUrl, setPlayingUrl] = useState<string | null>(null);
 
-  const { activeUrl, isPlaying, playUrl, stop } = useSharedAudio();
+  const audioRefs = useRef<Record<string, HTMLAudioElement | null>>({});
+  const levelCleanupRef = useRef<(() => void) | null>(null);
+  const levelGetterRef = useRef<(() => number) | null>(null);
+  const attachedElRef = useRef<HTMLAudioElement | null>(null);
+
+  const handleAudioPlay = useCallback((url: string, el: HTMLAudioElement) => {
+    Object.entries(audioRefs.current).forEach(([k, other]) => {
+      if (k !== url && other && !other.paused) {
+        other.pause();
+      }
+    });
+    if (attachedElRef.current !== el) {
+      levelCleanupRef.current?.();
+      const { getLevel, cleanup } = createAudioLevel(el);
+      levelGetterRef.current = getLevel;
+      levelCleanupRef.current = cleanup;
+      attachedElRef.current = el;
+    }
+    setPlayingUrl(url);
+  }, []);
+
+  const toggleSamplePlay = useCallback((url: string) => {
+    const el = audioRefs.current[url];
+    if (!el) return;
+    if (el.paused) {
+      el.play().catch(() => {});
+    } else {
+      el.pause();
+    }
+  }, []);
+
+  useEffect(() => {
+    setPlayingUrl(null);
+    return () => {
+      levelCleanupRef.current?.();
+    };
+  }, [idx, started]);
+
+  const getOrbLevel = useCallback(() => {
+    if (playingUrl && levelGetterRef.current) {
+      return levelGetterRef.current();
+    }
+    return 0;
+  }, [playingUrl]);
 
   const isDark = theme === "dark";
   const gridStroke = isDark ? "rgba(255,255,255,0.08)" : "rgba(24,22,34,0.08)";
@@ -114,7 +158,10 @@ export default function BlindTestPage() {
     if (!canSubmit || !currentPair) return;
     setSubmitting(true);
     setSubmitError(null);
-    stop();
+    Object.values(audioRefs.current).forEach((el) => {
+      if (el && !el.paused) el.pause();
+    });
+    setPlayingUrl(null);
 
     try {
       const res = await fetch("/api/listening", {
@@ -314,14 +361,14 @@ export default function BlindTestPage() {
               {(["A", "B"] as const).map((lab) => {
                 const m = lab === "A" ? currentPair.methodA : currentPair.methodB;
                 const url = `/api/audio?method=${m}&clip=${currentPair.clip}&snr=${currentPair.snr}`;
-                const playingThis = isPlaying && activeUrl === url;
+                const playingThis = playingUrl === url;
                 return (
-                  <div key={lab} className="md:col-span-5 rounded-3xl pastel-card p-6 space-y-4">
+                  <div key={`${idx}-${lab}-${url}`} className="md:col-span-5 rounded-3xl pastel-card p-6 space-y-4">
                     <div className="flex items-center justify-between">
                       <h3 className="font-serif-display text-2xl text-[var(--text-primary)]">Sample {lab}</h3>
                       <button
                         type="button"
-                        onClick={() => playUrl(url, `Blind Sample ${lab}`)}
+                        onClick={() => toggleSamplePlay(url)}
                         className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors ${
                           playingThis
                             ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
@@ -331,13 +378,30 @@ export default function BlindTestPage() {
                         {playingThis ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
                       </button>
                     </div>
-                    <audio controls preload="none" src={url} className="w-full h-10" />
+                    <audio
+                      ref={(el) => {
+                        audioRefs.current[url] = el;
+                      }}
+                      controls
+                      preload="metadata"
+                      src={url}
+                      crossOrigin="anonymous"
+                      onPlay={(e) => handleAudioPlay(url, e.currentTarget)}
+                      onPause={() => setPlayingUrl((cur) => (cur === url ? null : cur))}
+                      onEnded={() => setPlayingUrl((cur) => (cur === url ? null : cur))}
+                      className="w-full h-10"
+                    />
                   </div>
                 );
               })}
 
               <div className="md:col-span-2 flex justify-center">
-                <AudioOrb size={120} compact />
+                <AudioOrb
+                  size={120}
+                  compact
+                  getAudioLevel={getOrbLevel}
+                  isPlaying={Boolean(playingUrl)}
+                />
               </div>
             </div>
 
