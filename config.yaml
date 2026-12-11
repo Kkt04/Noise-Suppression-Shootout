@@ -5,8 +5,8 @@ n_clips: 100            # LibriSpeech utterances to sample
 min_dur: 2.0            # seconds
 max_dur: 15.0
 snrs_db: [0, 5, 10, 20]
-# ESC-50 class names (see data/noise/meta/esc50.csv). Leave [] to use every noise file found.
-noise_categories: [keyboard_typing, vacuum_cleaner, engine, rain, door_wood_knock]
+# ESC-50 class names (see data/noise/meta/esc50.csv). [] uses all 50 ESC-50 classes (42 sampled in data/manifest.csv).
+noise_categories: []
 # "noisy" = no denoising baseline. Unavailable methods are skipped with a warning.
 methods: [noisy, noisereduce, spectral_subtraction, rnnoise, deepfilternet]
 asr_backend: whisper    # whisper | faster-whisper

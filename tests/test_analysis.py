@@ -1,4 +1,6 @@
 """Unit tests for M3 error analysis functions using small synthetic fixtures."""
+from pathlib import Path
+
 import pandas as pd
 
 from src.analysis import (
@@ -68,3 +70,43 @@ def test_spearman_correlation():
     sp = compute_spearman(_synthetic_paired())
     assert sp["n"] == 3
     assert -1.0 <= sp["rho"] <= 1.0
+
+
+def test_category_group_mapping_and_merge():
+    from src.mix_noise import esc50_major_group
+    assert esc50_major_group(0) == "animals"
+    assert esc50_major_group(14) == "natural_soundscapes"
+    assert esc50_major_group(25) == "human_nonspeech"
+    assert esc50_major_group(36) == "domestic"
+    assert esc50_major_group(45) == "urban"
+
+    df = _synthetic_paired().copy()
+    df["noise_group"] = ["natural_soundscapes", "urban", "natural_soundscapes"]
+    grouped = compute_by_category_flat(df)
+    assert set(grouped["noise_category"]) == {"natural_soundscapes", "urban"}
+    assert "n_clips" in grouped.columns
+
+
+def test_merge_listening_tests_deduplication(tmp_path: Path):
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from merge_listening_tests import merge_files
+
+    out = tmp_path / "merged.csv"
+    f1 = tmp_path / "r1.csv"
+    f2 = tmp_path / "r2.csv"
+    header = "timestamp,rater,clip,snr,method_A,method_B,winner\n"
+    f1.write_text(
+        header
+        + "2026-12-11T10:00:00Z,alice,c1,5,noisy,rnnoise,B\n"
+        + "2026-12-11T10:01:00Z,alice,c2,10,noisereduce,noisy,A\n"
+    )
+    f2.write_text(
+        header
+        + "2026-12-11T10:00:00Z,alice,c1,5,noisy,rnnoise,B\n"
+        + "2026-12-11T10:05:00Z,bob,c1,5,noisy,rnnoise,A\n"
+    )
+    df = merge_files([f1, f2], out)
+    assert len(df) == 3
+    assert set(df["rater"]) == {"alice", "bob"}

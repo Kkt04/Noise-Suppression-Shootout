@@ -37,14 +37,38 @@ def mix_at_snr(clean: np.ndarray, noise: np.ndarray, snr_db: float,
     return (noisy * gain).astype(np.float32), gain
 
 
+def esc50_major_group(target: int) -> str:
+    """Map ESC-50 numeric target (0..49) to its 5 major semantic groups."""
+    if 0 <= target <= 9:
+        return "animals"
+    if 10 <= target <= 19:
+        return "natural_soundscapes"
+    if 20 <= target <= 29:
+        return "human_nonspeech"
+    if 30 <= target <= 39:
+        return "domestic"
+    return "urban"
+
+
 def noise_catalog(paths: Paths, cats: list[str]) -> list[tuple]:
     meta = paths.noise_dir / "meta" / "esc50.csv"
-    if meta.exists():
-        df = pd.read_csv(meta)
-        if cats:
-            df = df[df["category"].isin(cats)]
-        return [(paths.noise_dir / "audio" / r.filename, r.category) for r in df.itertuples()]
-    return [(f, f.parent.name) for f in sorted(paths.noise_dir.rglob("*.wav"))]
+    if not meta.exists():
+        raise SystemExit(
+            f"Missing ESC-50 metadata file at {meta}. "
+            "Download it via: curl -fsSL https://raw.githubusercontent.com/karolpiczak/ESC-50/master/meta/esc50.csv "
+            f"-o {meta}"
+        )
+    df = pd.read_csv(meta)
+    if cats:
+        df = df[df["category"].isin(cats)]
+    out = []
+    for r in df.itertuples():
+        p = paths.noise_dir / "audio" / r.filename
+        if not p.exists():
+            p = paths.noise_dir / r.filename
+        grp = esc50_major_group(int(r.target)) if hasattr(r, "target") and pd.notna(r.target) else "unknown"
+        out.append((p, r.category, grp))
+    return out
 
 
 def main(cfg: dict) -> pd.DataFrame:
@@ -58,7 +82,7 @@ def main(cfg: dict) -> pd.DataFrame:
     rows = []
     for c in tqdm(clips.itertuples(), total=len(clips), desc="mixing"):
         clean = load_audio(paths.abs(c.clean_path), sr)
-        nf, cat = noises[int(rng.integers(0, len(noises)))]
+        nf, cat, grp = noises[int(rng.integers(0, len(noises)))]
         noise = trim_noise(load_audio(nf, sr))
         if len(noise) < sr // 2:
             log.warning("noise %s too short after trimming, skipped", nf)
@@ -68,7 +92,8 @@ def main(cfg: dict) -> pd.DataFrame:
             out = paths.noisy_dir / f"{c.clip}_snr{snr}.wav"
             save_audio(out, noisy, sr)
             rows.append(dict(clip=c.clip, clean_path=c.clean_path, noise_file=nf.name, noise_category=cat,
-                             snr=snr, gain=round(gain, 4), noisy_path=paths.rel(out), transcript=c.transcript))
+                             noise_group=grp, snr=snr, gain=round(gain, 4), noisy_path=paths.rel(out),
+                             transcript=c.transcript))
     df = pd.DataFrame(rows)
     df.to_csv(paths.manifest, index=False)
     log.info("Wrote %d noisy clips + %s", len(df), paths.manifest)

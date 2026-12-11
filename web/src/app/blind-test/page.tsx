@@ -515,45 +515,56 @@ export default function BlindTestPage() {
                 </a>
               </RevealUp>
 
-              <div className="grid lg:grid-cols-2 gap-6">
-                <RevealFromLeft className="rounded-3xl pastel-card p-6">
-                  <h2 className="font-serif-display text-2xl text-[var(--text-primary)] mb-4">
-                    Preference Win Rate (tie = 0.5)
-                  </h2>
-                  <div className="w-full h-[260px]">
-                    <ResponsiveContainer width="100%" height={260}>
-                      <BarChart data={summary.win_rates.map((w) => ({ ...w, pct: Math.round(w.win_rate * 100) }))}>
-                        <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
-                        <XAxis dataKey="method" tick={axisTick} />
-                        <YAxis domain={[0, 100]} unit="%" tick={axisTick} />
-                        <Tooltip contentStyle={tooltipStyle} />
-                        <Bar dataKey="pct" name="Win Rate %" fill={isDark ? "#a994e8" : "#6b54b8"} radius={[8, 8, 0, 0]} isAnimationActive={false} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </RevealFromLeft>
-
-                <RevealFromRight className="rounded-3xl pastel-card p-6">
-                  <h2 className="font-serif-display text-2xl text-[var(--text-primary)] mb-4">
-                    Artifact Tag Frequency
-                  </h2>
-                  {summary.artifact_counts.length === 0 ? (
-                    <p className="text-sm text-[var(--text-muted)]">No artifact tags reported yet.</p>
-                  ) : (
+              {summary.unique_raters < 5 || summary.total_responses < 50 ? (
+                <div className="rounded-3xl pastel-card p-8 text-center space-y-2">
+                  <p className="text-base font-semibold text-[var(--text-primary)]">
+                    Human listening test not conclusive: {summary.total_responses} response(s) from {summary.unique_raters} rater(s)
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    At least 5 raters and 50 responses are required before win-rates are presented as a finding.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid lg:grid-cols-2 gap-6">
+                  <RevealFromLeft className="rounded-3xl pastel-card p-6">
+                    <h2 className="font-serif-display text-2xl text-[var(--text-primary)] mb-4">
+                      Preference Win Rate (tie = 0.5)
+                    </h2>
                     <div className="w-full h-[260px]">
                       <ResponsiveContainer width="100%" height={260}>
-                        <BarChart data={summary.artifact_counts}>
+                        <BarChart data={summary.win_rates.map((w) => ({ ...w, pct: Math.round(w.win_rate * 100) }))}>
                           <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
-                          <XAxis dataKey="tag" tick={axisTick} />
-                          <YAxis allowDecimals={false} tick={axisTick} />
+                          <XAxis dataKey="method" tick={axisTick} />
+                          <YAxis domain={[0, 100]} unit="%" tick={axisTick} />
                           <Tooltip contentStyle={tooltipStyle} />
-                          <Bar dataKey="count" name="Reports" fill={isDark ? "#8dd4ac" : "#375a45"} radius={[8, 8, 0, 0]} isAnimationActive={false} />
+                          <Bar dataKey="pct" name="Win Rate %" fill={isDark ? "#a994e8" : "#6b54b8"} radius={[8, 8, 0, 0]} isAnimationActive={false} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
-                  )}
-                </RevealFromRight>
-              </div>
+                  </RevealFromLeft>
+
+                  <RevealFromRight className="rounded-3xl pastel-card p-6">
+                    <h2 className="font-serif-display text-2xl text-[var(--text-primary)] mb-4">
+                      Artifact Tag Frequency
+                    </h2>
+                    {summary.artifact_counts.length === 0 ? (
+                      <p className="text-sm text-[var(--text-muted)]">No artifact tags reported yet.</p>
+                    ) : (
+                      <div className="w-full h-[260px]">
+                        <ResponsiveContainer width="100%" height={260}>
+                          <BarChart data={summary.artifact_counts}>
+                            <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                            <XAxis dataKey="tag" tick={axisTick} />
+                            <YAxis allowDecimals={false} tick={axisTick} />
+                            <Tooltip contentStyle={tooltipStyle} />
+                            <Bar dataKey="count" name="Reports" fill={isDark ? "#8dd4ac" : "#375a45"} radius={[8, 8, 0, 0]} isAnimationActive={false} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+                  </RevealFromRight>
+                </div>
+              )}
             </>
           )}
         </div>

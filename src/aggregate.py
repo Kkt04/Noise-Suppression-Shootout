@@ -156,7 +156,13 @@ def main(cfg: dict) -> None:
     summ.to_csv(paths.summary_csv, index=False)
     stats = pairwise(full, n_boot, seed)
     stats.to_csv(paths.stats_csv, index=False)
-    cat = full.groupby(["method", "noise_category"])[["stoi", "sisdr", "wer"]].mean().reset_index()
+    group_col = "noise_group" if "noise_group" in full.columns and not full["noise_group"].isna().all() else "noise_category"
+    cat = (
+        full.groupby(["method", group_col])
+        .agg(n=("clip", "count"), n_clips=("clip", "nunique"), stoi=("stoi", "mean"), sisdr=("sisdr", "mean"), wer=("wer", "mean"))
+        .reset_index()
+        .rename(columns={group_col: "noise_category"})
+    )
     cat.to_csv(paths.results / "summary_by_category.csv", index=False)
     charts(paths, cfg, full, summ, asr)
     log.info("Wrote summary.csv, stats.csv, summary_by_category.csv and charts in %s", paths.charts)

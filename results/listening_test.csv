@@ -1,2 +1,3 @@
 timestamp,rater,clip,snr,method_A,method_B,less_noise,more_natural,artifacts_A,artifacts_B,artifact_tags,preference
 2026-12-11T12:52:25,kalashhhhh,8555-292519-0011,20,noisereduce,noisy,tie,B,yes,yes,word cut,B
+2026-12-11T13:30:50,Kalash,2300-131720-0032,20,spectral_subtraction,noisy,A,A,yes,no,robotic sound,A

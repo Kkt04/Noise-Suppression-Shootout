@@ -13,3 +13,4 @@ __pycache__/
 .venv/
 node_modules/
 .next/
+results/_backup_before_category_fix/

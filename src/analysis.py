@@ -70,22 +70,27 @@ def compute_by_category(paired: pd.DataFrame) -> pd.DataFrame:
 def compute_by_category_flat(paired: pd.DataFrame) -> pd.DataFrame:
     if paired.empty:
         return pd.DataFrame()
+    group_col = "noise_group" if "noise_group" in paired.columns and not paired["noise_group"].isna().all() else "noise_category"
     g = (
-        paired.groupby(["method", "noise_category"])
+        paired.groupby(["method", group_col])
         .agg(
             n=("delta_wer", "count"),
+            n_clips=("clip", "nunique"),
             mean_delta_wer=("delta_wer", "mean"),
             mean_delta_stoi=("delta_stoi", "mean"),
             mean_wer=("wer", "mean"),
             mean_stoi=("stoi", "mean"),
         )
         .reset_index()
+        .rename(columns={group_col: "noise_category"})
     )
     return g
 
 
 def compute_error_types(asr: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Return (error_types_per_method_snr, top_15_confused_words_per_method)."""
+    if asr.empty or "method" not in asr.columns:
+        return pd.DataFrame(), pd.DataFrame()
     sub_df = asr[asr["method"] != "clean"].copy()
     if sub_df.empty:
         return pd.DataFrame(), pd.DataFrame()
@@ -131,18 +136,53 @@ def compute_error_types(asr: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     return err_df, pd.DataFrame(conf_rows)
 
 
+def _spearman_ci(x: np.ndarray, y: np.ndarray, n_boot: int = 1000, seed: int = 42) -> dict[str, float | int]:
+    """Spearman rank correlation between delta_stoi and delta_wer with bootstrap 95% CI.
+
+    Definitions per (clip, method, snr) unit:
+      delta_stoi = stoi_denoised - stoi_noisy  (positive = intelligibility improved)
+      delta_wer  = wer_denoised  - wer_noisy   (negative = ASR improved; positive = ASR got worse)
+    Negative rho means: when STOI improves more, WER tends to improve (or worsen less).
+    """
+    n = len(x)
+    if n < 3 or len(np.unique(x)) < 2 or len(np.unique(y)) < 2:
+        return {"rho": float("nan"), "lo": float("nan"), "hi": float("nan"), "p_value": float("nan"), "n": int(n)}
+    res = spearmanr(x, y)
+    rng = np.random.default_rng(seed)
+    boots = []
+    for _ in range(n_boot):
+        idx = rng.integers(0, n, n)
+        bx, by = x[idx], y[idx]
+        if len(np.unique(bx)) < 2 or len(np.unique(by)) < 2:
+            continue
+        r = spearmanr(bx, by).statistic
+        if not np.isnan(r):
+            boots.append(float(r))
+    lo = float(np.percentile(boots, 2.5)) if boots else float("nan")
+    hi = float(np.percentile(boots, 97.5)) if boots else float("nan")
+    return {"rho": float(res.statistic), "lo": lo, "hi": hi, "p_value": float(res.pvalue), "n": int(n)}
+
+
 def compute_spearman(paired: pd.DataFrame) -> dict[str, float | int]:
     if paired.empty:
-        return {"rho": float("nan"), "p_value": float("nan"), "n": 0}
+        return {"rho": float("nan"), "lo": float("nan"), "hi": float("nan"), "p_value": float("nan"), "n": 0}
     sub = paired[["delta_stoi", "delta_wer"]].dropna()
-    if len(sub) < 3 or sub["delta_stoi"].nunique() < 2 or sub["delta_wer"].nunique() < 2:
-        return {"rho": float("nan"), "p_value": float("nan"), "n": int(len(sub))}
-    res = spearmanr(sub["delta_stoi"].values, sub["delta_wer"].values)
-    return {"rho": float(res.statistic), "p_value": float(res.pvalue), "n": int(len(sub))}
+    return _spearman_ci(sub["delta_stoi"].values, sub["delta_wer"].values)
+
+
+def compute_spearman_by_method(paired: pd.DataFrame) -> list[dict]:
+    if paired.empty:
+        return []
+    out = []
+    for method, g in paired.groupby("method"):
+        sub = g[["delta_stoi", "delta_wer"]].dropna()
+        sp = _spearman_ci(sub["delta_stoi"].values, sub["delta_wer"].values)
+        out.append({"method": str(method), **sp})
+    return sorted(out, key=lambda r: r["method"])
 
 
 def plot_by_category(by_cat: pd.DataFrame, out_path: Path) -> None:
-    if by_cat.empty:
+    if by_cat.empty or by_cat["mean_delta_wer"].isna().all():
         return
     piv = by_cat.pivot(index="noise_category", columns="method", values="mean_delta_wer") * 100
     fig, ax = plt.subplots(figsize=(7.5, 4.2))

@@ -5,7 +5,7 @@ import argparse
 
 import pandas as pd
 
-from .analysis import build_paired_df, compute_spearman
+from .analysis import build_paired_df, compute_spearman, compute_spearman_by_method
 from .utils import Paths, get_logger, load_config
 
 log = get_logger("report")
@@ -70,23 +70,35 @@ def main(cfg: dict) -> str:
         L += ["## PESQ - higher is better", "", metric_table(summ, "pesq", 1, 3), ""]
 
     if has_wer and len(stats):
-        L += ["## Does denoising help ASR? (paired difference in WER vs `noisy`, percentage points)", "",
-              "Negative = denoising lowered WER. Verdicts come from the 95% bootstrap CI of the paired per-clip difference.", ""]
+        L += ["## Headline results (paired difference in WER vs `noisy`, in context)", "",
+              "Negative delta = denoising lowered WER. Context baselines (`noisy` and `clean`) are shown alongside each denoiser.", ""]
+        clean_wer_str = (
+            f"{asr[asr['method'] == 'clean']['wer'].mean() * 100:.1f}%"
+            if asr is not None and (asr["method"] == "clean").any()
+            else "n/a"
+        )
+        noisy_by_snr = {
+            int(r["snr"]): r["wer"] * 100
+            for _, r in summ[summ["method"] == "noisy"].iterrows()
+            if pd.notna(r["wer"])
+        }
         hurt = []
         vs = stats[stats["method_b"] == "noisy"].sort_values(["snr", "method_a"])
         for r in vs.itertuples():
             d, lo, hi = r.mean_diff * 100, r.lo * 100, r.hi * 100
             p = "" if pd.isna(r.p_wilcoxon) else f", Wilcoxon p={r.p_wilcoxon:.3f}"
+            base_w = noisy_by_snr.get(int(r.snr), float("nan"))
+            base_ctx = f"noisy={base_w:.1f}%, clean={clean_wer_str}" if not pd.isna(base_w) else f"clean={clean_wer_str}"
             if lo > 0:
-                verdict = "**WER got worse** (CI above 0)"; hurt.append((r.method_a, r.snr))
+                verdict = "**worse** (CI above 0)"; hurt.append((r.method_a, r.snr))
             elif hi < 0:
-                verdict = "WER improved (CI below 0)"
+                verdict = "**better** (CI below 0)"
             else:
                 verdict = "no significant change (CI includes 0)"
-            L.append(f"- {r.snr} dB - `{r.method_a}`: {d:+.1f} pts [{lo:+.1f}, {hi:+.1f}] (n={r.n}{p}) -> {verdict}")
+            L.append(f"- {r.snr} dB - `{r.method_a}` ({base_ctx}): {d:+.1f} pts [{lo:+.1f}, {hi:+.1f}] (n={r.n}{p}) -> {verdict}")
         L += ["", "### Hypothesis check", ""]
         if hurt:
-            L.append("Denoising **increased** WER significantly in: " + ", ".join(f"`{m}` @ {s} dB" for m, s in hurt) + ".")
+            L.append("The data **supports** the hypothesis ('denoising can increase Whisper WER'): denoising significantly increased WER in " + ", ".join(f"`{m}` @ {s} dB" for m, s in hurt) + ".")
         else:
             L.append("In this run, **no** method significantly increased WER relative to the noisy input at any SNR "
                      "(the 'denoising can hurt ASR' hypothesis was not supported by this data).")
@@ -110,10 +122,19 @@ def main(cfg: dict) -> str:
         sp = compute_spearman(paired)
         L += ["", "## Do objective metrics agree with ASR?", ""]
         if sp["n"] >= 3 and not pd.isna(sp["rho"]):
+            strength = "weak" if abs(sp["rho"]) < 0.2 else ("moderate" if abs(sp["rho"]) < 0.5 else "strong")
             L.append(
-                f"Spearman correlation between `delta_stoi` and `delta_wer` across all denoised clips: "
-                f"**rho = {sp['rho']:.3f}** (p = {sp['p_value']:.3g}, n = {sp['n']})."
+                f"Spearman rank correlation between `delta_stoi` (`stoi_denoised - stoi_noisy`) and "
+                f"`delta_wer` (`wer_denoised - wer_noisy`) per `(clip, method, snr)` unit: "
+                f"**rho = {sp['rho']:.3f}** (95% bootstrap CI [{sp['lo']:.3f}, {sp['hi']:.3f}], p = {sp['p_value']:.3g}, n = {sp['n']}) — **{strength}** correlation. "
+                "Negative rho means: when STOI improves more, WER tends to improve (or worsen less)."
             )
+            by_m = compute_spearman_by_method(paired)
+            if by_m:
+                L.append("")
+                for r in by_m:
+                    if not pd.isna(r["rho"]):
+                        L.append(f"- `{r['method']}`: rho = {r['rho']:.3f} [{r['lo']:.3f}, {r['hi']:.3f}] (p = {r['p_value']:.3g}, n = {r['n']})")
         else:
             L.append(f"Insufficient paired data for Spearman correlation (n = {sp['n']}).")
 
@@ -121,6 +142,14 @@ def main(cfg: dict) -> str:
     if err_p.exists() and err_p.stat().st_size > 5:
         edf = pd.read_csv(err_p)
         L += ["", "## ASR Error Types (substitutions / deletions / insertions)", "", md_table(edf), ""]
+
+    cat_p = paths.results / "by_category.csv"
+    if cat_p.exists() and cat_p.stat().st_size > 5:
+        cdf = pd.read_csv(cat_p).round(3)
+        L += ["", "## Delta WER by Noise Group (mean over SNRs)", "", md_table(cdf), ""]
+        if "n_clips" in cdf.columns and (cdf["n_clips"] < 15).any():
+            low = sorted(cdf[cdf["n_clips"] < 15]["noise_category"].unique())
+            L.append(f"_Warning: low sample size (< 15 clips per cell) in group(s): {', '.join(low)}._")
 
     worst_p = paths.results / "worst_cases.csv"
     if worst_p.exists() and worst_p.stat().st_size > 5:
@@ -133,8 +162,15 @@ def main(cfg: dict) -> str:
     L += ["", "## Human Listening Test", ""]
     if paths.listening_csv.exists() and paths.listening_csv.stat().st_size > 5:
         lt = pd.read_csv(paths.listening_csv)
+        n_resp = len(lt)
+        n_raters = int(lt["rater"].nunique()) if not lt.empty else 0
         if lt.empty:
-            L.append("_The human listening test has not been run yet (0 responses)._")
+            L.append("_Human listening test not conclusive: 0 responses from 0 raters._")
+        elif n_raters < 5 or n_resp < 50:
+            L.append(
+                f"**Human listening test not conclusive:** {n_resp} response(s) from {n_raters} rater(s) "
+                "(requires at least 5 raters and 50 responses before reporting win-rates as findings)."
+            )
         else:
             wins = {}
             for r in lt.itertuples():
@@ -143,9 +179,9 @@ def main(cfg: dict) -> str:
                     w[1] += 1
                     w[0] += 1.0 if r.preference == lab else (0.5 if r.preference == "tie" else 0.0)
             wr = pd.DataFrame([dict(method=m, win_rate=round(v[0] / v[1], 3), appearances=v[1]) for m, v in wins.items()])
-            L += [f"Responses recorded: **{len(lt)}** from **{lt['rater'].nunique()}** rater(s).", "", md_table(wr), ""]
+            L += [f"Responses recorded: **{n_resp}** from **{n_raters}** rater(s).", "", md_table(wr), ""]
     else:
-        L.append("_The human listening test has not been run yet (no `listening_test.csv`)._")
+        L.append("_Human listening test not conclusive: 0 responses from 0 raters._")
 
     L += ["", "## Limitations", "",
           f"- Small sample (up to {n_clips} utterances per cell); CIs are wide for small n.",
