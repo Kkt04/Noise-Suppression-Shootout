@@ -1,15 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --ink-bg: #09090b;
-  --ink-surface: #111115;
-  --ink-elevated: #18181e;
-  --ink-border: rgba(255, 255, 255, 0.08);
-  --molten: #e89149;
-  --molten-bright: #f6ba77;
-  --molten-deep: #b85c23;
-  --bone: #f4f1ea;
-  --ash: #9b968d;
+  --cream: #faf7f2;
+  --cream-card: #fdfbf8;
+  --lilac: #efeafb;
+  --lavender: #c8b8f0;
+  --lavender-deep: #6b54b8;
+  --blush: #f8e3eb;
+  --sage-soft: #e2ede0;
+  --sage-deep: #375a45;
+  --ink: #181622;
+  --ink-muted: #5d586e;
+  --hairline: rgba(24, 22, 34, 0.08);
 }
 
 html {
@@ -17,8 +19,8 @@ html {
 }
 
 body {
-  background-color: var(--ink-bg);
-  color: var(--bone);
+  background-color: var(--cream);
+  color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -31,18 +33,28 @@ body {
   font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Molten Ink ambient background */
-.molten-aura {
+/* Soft pastel lilac, cream, blush, and sage aura */
+.meadow-aura {
   background:
-    radial-gradient(55% 45% at 72% 14%, rgba(232, 145, 73, 0.14) 0%, rgba(232, 145, 73, 0) 70%),
-    radial-gradient(45% 40% at 18% 72%, rgba(184, 92, 35, 0.1) 0%, rgba(184, 92, 35, 0) 70%),
-    linear-gradient(180deg, #09090b 0%, #0d0d11 100%);
+    radial-gradient(58% 46% at 82% 10%, rgba(200, 184, 240, 0.42) 0%, rgba(200, 184, 240, 0) 70%),
+    radial-gradient(48% 42% at 12% 24%, rgba(248, 227, 235, 0.55) 0%, rgba(248, 227, 235, 0) 70%),
+    radial-gradient(55% 40% at 50% 92%, rgba(226, 237, 224, 0.55) 0%, rgba(226, 237, 224, 0) 70%),
+    linear-gradient(180deg, #faf7f2 0%, #f5f1fa 100%);
 }
 
-.ink-card {
-  background: linear-gradient(180deg, rgba(24, 24, 30, 0.72) 0%, rgba(17, 17, 21, 0.9) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.75);
+.pastel-card {
+  background: rgba(253, 251, 248, 0.88);
+  border: 1px solid rgba(24, 22, 34, 0.08);
+  box-shadow: 0 18px 40px -24px rgba(36, 28, 66, 0.14);
+}
+
+.chrome-disc {
+  background: linear-gradient(135deg, #ffffff 0%, #dcd8e8 38%, #a9a2be 65%, #f4f1fa 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.95),
+    inset 0 -3px 6px rgba(59, 46, 88, 0.22),
+    0 14px 28px -10px rgba(36, 28, 66, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.8);
 }
 
 @media (prefers-reduced-motion: reduce) {

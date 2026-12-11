@@ -12,7 +12,7 @@ const NAV_ITEMS = [
   { href: "/results", label: "Results Explorer" },
   { href: "/compare", label: "Listen & Compare" },
   { href: "/blind-test", label: "Blind Listening Test" },
-  { href: "/findings", label: "Findings" },
+  { href: "/findings", label: "Methodology & Findings" },
 ];
 
 export function Navbar() {
@@ -22,16 +22,16 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#09090b]/80 border-b border-white/[0.08]">
+      <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#faf7f2]/85 border-b border-[#181622]/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#e89149] shadow-[0_0_12px_#e89149]" />
-            <span className="font-serif-display text-xl tracking-tight text-[#f4f1ea]">
+            <span className="w-3 h-3 rounded-full chrome-disc" />
+            <span className="font-serif-display text-xl tracking-tight text-[#181622]">
               Noise Shootout
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1 bg-white/[0.04] border border-white/[0.07] p-1 rounded-full">
+          <nav className="hidden md:flex items-center gap-1 bg-[#efeafb]/80 border border-[#181622]/[0.06] p-1 rounded-full">
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.href;
               return (
@@ -40,8 +40,8 @@ export function Navbar() {
                   href={item.href}
                   className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${
                     active
-                      ? "bg-[#e89149] text-[#09090b] shadow-sm font-semibold"
-                      : "text-[#9b968d] hover:text-[#f4f1ea]"
+                      ? "bg-[#181622] text-[#faf7f2] shadow-sm"
+                      : "text-[#5d586e] hover:text-[#181622]"
                   }`}
                 >
                   {item.label}
@@ -54,7 +54,7 @@ export function Navbar() {
             {isPlaying && (
               <button
                 onClick={stop}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e89149]/20 border border-[#e89149]/40 text-[#f6ba77] text-xs font-medium hover:bg-[#e89149]/30 transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#efeafb] border border-[#6b54b8]/25 text-[#6b54b8] text-xs font-medium hover:bg-[#e3daf8] transition-colors"
                 title="Stop audio playback"
               >
                 <Volume2 className="w-3.5 h-3.5 animate-pulse" />
@@ -64,9 +64,9 @@ export function Navbar() {
             )}
             <button
               onClick={() => setGlossaryOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.05] border border-white/[0.1] text-xs font-medium text-[#f4f1ea] hover:bg-white/[0.1] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#fdfbf8] border border-[#181622]/10 text-xs font-medium text-[#181622] hover:bg-[#efeafb] transition-colors shadow-xs"
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#e89149]" />
+              <BookOpen className="w-3.5 h-3.5 text-[#6b54b8]" />
               <span>Glossary</span>
             </button>
           </div>
@@ -81,8 +81,8 @@ export function Navbar() {
                 href={item.href}
                 className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
                   active
-                    ? "bg-[#e89149] text-[#09090b] font-semibold"
-                    : "bg-white/[0.05] text-[#9b968d]"
+                    ? "bg-[#181622] text-[#faf7f2]"
+                    : "bg-[#efeafb] text-[#5d586e]"
                 }`}
               >
                 {item.label}

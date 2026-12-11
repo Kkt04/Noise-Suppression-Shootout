@@ -75,10 +75,10 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
           const wctx = wCanvas.getContext("2d");
           if (wctx) {
             wctx.clearRect(0, 0, w, h);
-            wctx.fillStyle = "#0b0b0e";
+            wctx.fillStyle = "#faf7f2";
             wctx.fillRect(0, 0, w, h);
             const step = Math.max(1, Math.floor(samples.length / w));
-            wctx.fillStyle = "#e89149";
+            wctx.fillStyle = "#6b54b8";
             for (let x = 0; x < w; x++) {
               let min = 1;
               let max = -1;
@@ -128,10 +128,10 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
                 const db = 20 * Math.log10(mag + 1e-6);
                 const norm = Math.max(0, Math.min(1, (db + 85) / 65));
 
-                // Molten Ink palette: obsidian -> burnt copper -> molten amber -> bone gold
-                const r = Math.round(11 + norm * 235);
-                const g = Math.round(11 + Math.pow(norm, 1.35) * 168);
-                const b = Math.round(15 + Math.pow(norm, 2.2) * 95);
+                // Soft plum -> lavender -> blush -> cream spectrogram
+                const r = Math.round(28 + norm * 222);
+                const g = Math.round(24 + Math.pow(norm, 1.3) * 195);
+                const b = Math.round(48 + Math.pow(norm, 0.9) * 198);
                 sctx.fillStyle = `rgb(${r},${g},${b})`;
                 sctx.fillRect(c * colW, y, Math.ceil(colW), 1);
               }
@@ -153,7 +153,7 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between text-[11px] text-[#9b968d]">
+      <div className="flex items-center justify-between text-[11px] text-[#5d586e]">
         <span>Waveform</span>
         <span className="font-mono-metric">{loading ? "Rendering..." : `${duration.toFixed(2)}s`}</span>
       </div>
@@ -161,13 +161,13 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
         ref={waveRef}
         width={320}
         height={52}
-        className="w-full h-13 rounded-xl border border-white/[0.08] bg-[#0b0b0e]"
+        className="w-full h-13 rounded-xl border border-[#181622]/[0.08] bg-[#faf7f2]"
         aria-label={`${title} waveform`}
       />
 
-      <div className="flex items-center justify-between text-[11px] text-[#9b968d]">
+      <div className="flex items-center justify-between text-[11px] text-[#5d586e]">
         <span>Spectrogram (0–8 kHz)</span>
-        <span className="font-mono-metric text-[10px] text-[#f6ba77]">
+        <span className="font-mono-metric text-[10px] text-[#6b54b8]">
           {hoverInfo || "Hover to inspect"}
         </span>
       </div>
@@ -184,7 +184,7 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
           setHoverInfo(`${sec}s · ${hz} Hz`);
         }}
         onMouseLeave={() => setHoverInfo(null)}
-        className="w-full h-24 rounded-xl border border-white/[0.08] cursor-crosshair"
+        className="w-full h-24 rounded-xl border border-[#181622]/[0.08] cursor-crosshair"
         aria-label={`${title} spectrogram`}
       />
     </div>

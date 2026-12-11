@@ -13,6 +13,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { AudioOrb } from "@/components/AudioOrb";
+import { MeadowBackdrop } from "@/components/MeadowHeroArt";
+import { SectionHeader } from "@/components/DesignSystem";
 import { AnimatedCounter, MetricInfoBadge } from "@/components/TooltipGlossary";
 import { useSharedAudio } from "@/lib/audioContext";
 import type { OverviewData } from "@/lib/types";
@@ -70,153 +72,160 @@ export default function OverviewPage() {
 
   return (
     <div className="space-y-20">
-      {/* Hero Section */}
-      <section className="grid lg:grid-cols-12 gap-10 items-center pt-2 md:pt-6">
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45 }}
-          className="lg:col-span-6 space-y-6"
-        >
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#e89149]/15 border border-[#e89149]/30 text-[#f6ba77] text-xs font-semibold tracking-wide uppercase">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Interactive Audio Research Lab</span>
-          </div>
+      {/* Flower-Meadow Inspired Hero */}
+      <section className="rounded-[2.5rem] pastel-card overflow-hidden relative">
+        <div className="p-6 sm:p-10 lg:p-14 grid lg:grid-cols-12 gap-10 items-center relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45 }}
+            className="lg:col-span-7 space-y-6"
+          >
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#efeafb] border border-[#6b54b8]/20 text-[#6b54b8] text-[11px] font-semibold tracking-[0.14em] uppercase">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Audio Intelligence · Research Lab</span>
+            </div>
 
-          <h1 className="font-serif-display text-4xl sm:text-5xl lg:text-6xl leading-[1.05] text-[#f4f1ea] tracking-tight">
-            Not all clean audio is better audio.
-          </h1>
+            <h1 className="font-serif-display text-4xl sm:text-5xl lg:text-[3.75rem] leading-[1.03] text-[#181622] tracking-tight">
+              Cleaner Audio.
+              <br />
+              Clearer Conversations.
+            </h1>
 
-          <p className="text-base sm:text-lg text-[#9b968d] leading-relaxed max-w-xl">
-            Discover how noise suppression changes speech quality, intelligibility,
-            and machine understanding.
-          </p>
+            <p className="text-base sm:text-lg text-[#5d586e] leading-relaxed max-w-xl">
+              An experimental benchmarking platform that measures how effectively noise
+              suppression algorithms remove background noise while preserving the human voice.
+            </p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link
-              href="/results"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#e89149] text-[#09090b] text-sm font-semibold hover:bg-[#f6ba77] transition-all shadow-[0_0_25px_rgba(232,145,73,0.3)]"
-            >
-              <span>Explore the Experiment</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <a
-              href="#how-it-works"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/[0.04] border border-white/[0.12] text-[#f4f1ea] text-sm font-semibold hover:bg-white/[0.09] transition-colors"
-            >
-              <span>How It Works</span>
-            </a>
-          </div>
-
-          {/* Quick Orb Audio Preview */}
-          <div className="pt-2">
-            <div className="inline-flex flex-wrap items-center gap-2 p-2 rounded-2xl ink-card">
-              <button
-                onClick={() => playUrl(sampleUrl, `${sampleMethod} @ 0 dB`)}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#e89149] text-[#09090b] text-xs font-semibold hover:bg-[#f6ba77] transition-colors"
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                href="/results"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#181622] text-[#faf7f2] text-sm font-semibold hover:bg-[#2d293e] transition-all shadow-md"
               >
-                {isSamplePlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                <span>{isSamplePlaying ? "Pause Sample" : "Hear 0 dB Sample"}</span>
-              </button>
-              <div className="flex items-center gap-1 text-xs">
-                {["clean", "noisy", "noisereduce", "spectral_subtraction"].map((m) => (
-                  <button
-                    key={m}
-                    onClick={() => {
-                      setSampleMethod(m);
-                      playUrl(`/api/audio?method=${m}&clip=${sampleClip}&snr=${sampleSnr}`, `${m} @ 0 dB`);
-                    }}
-                    className={`px-2.5 py-1.5 rounded-lg transition-colors ${
-                      sampleMethod === m
-                        ? "bg-white/[0.14] text-[#f6ba77] font-semibold"
-                        : "text-[#9b968d] hover:text-[#f4f1ea]"
-                    }`}
-                  >
-                    {m === "spectral_subtraction" ? "spectral sub" : m}
-                  </button>
-                ))}
+                <span>Explore the Benchmark</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/findings"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#fdfbf8] border border-[#181622]/15 text-[#181622] text-sm font-semibold hover:bg-[#efeafb] transition-colors"
+              >
+                <span>View Methodology</span>
+              </Link>
+            </div>
+
+            {/* Interactive Audio Preview Pill */}
+            <div className="pt-2">
+              <div className="inline-flex flex-wrap items-center gap-2 p-2 rounded-2xl bg-[#faf7f2]/90 border border-[#181622]/[0.08] shadow-xs">
+                <button
+                  onClick={() => playUrl(sampleUrl, `${sampleMethod} @ 0 dB`)}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#6b54b8] text-[#faf7f2] text-xs font-semibold hover:bg-[#5942a3] transition-colors"
+                >
+                  {isSamplePlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span>{isSamplePlaying ? "Pause Sample" : "Hear 0 dB Sample"}</span>
+                </button>
+                <div className="flex items-center gap-1 text-xs">
+                  {["clean", "noisy", "noisereduce", "spectral_subtraction"].map((m) => (
+                    <button
+                      key={m}
+                      onClick={() => {
+                        setSampleMethod(m);
+                        playUrl(`/api/audio?method=${m}&clip=${sampleClip}&snr=${sampleSnr}`, `${m} @ 0 dB`);
+                      }}
+                      className={`px-2.5 py-1.5 rounded-lg transition-colors ${
+                        sampleMethod === m
+                          ? "bg-[#efeafb] text-[#6b54b8] font-semibold"
+                          : "text-[#5d586e] hover:text-[#181622]"
+                      }`}
+                    >
+                      {m === "spectral_subtraction" ? "spectral sub" : m}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
-        </motion.div>
+          </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5, delay: 0.08 }}
-          className="lg:col-span-6 flex justify-center"
-        >
-          <div className="relative rounded-[2.5rem] ink-card p-6 sm:p-10">
-            {data && (
-              <>
-                <motion.div
-                  animate={{ y: [0, -6, 0] }}
-                  transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
-                  className="hidden sm:flex items-center gap-2 absolute -left-4 top-10 z-20 px-3.5 py-2 rounded-2xl bg-[#18181e]/90 backdrop-blur-md border border-white/[0.1] shadow-xl text-xs"
-                >
-                  <span className="w-2 h-2 rounded-full bg-[#e89149]" />
-                  <span className="font-mono-metric font-semibold text-[#f4f1ea]">
-                    {data.counts.clean_clips}
-                  </span>
-                  <span className="text-[#9b968d]">clean clips</span>
-                </motion.div>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5, delay: 0.08 }}
+            className="lg:col-span-5 flex justify-center relative"
+          >
+            <div className="relative rounded-[2rem] bg-gradient-to-b from-[#efeafb]/70 via-[#fdfbf8]/80 to-[#f8e3eb]/50 p-6 border border-[#181622]/[0.06] shadow-sm">
+              {data && (
+                <>
+                  <motion.div
+                    animate={{ y: [0, -6, 0] }}
+                    transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
+                    className="hidden sm:flex items-center gap-2 absolute -left-5 top-8 z-20 px-3.5 py-2 rounded-2xl bg-[#fdfbf8]/95 backdrop-blur-md border border-[#181622]/[0.08] shadow-md text-xs"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-[#375a45]" />
+                    <span className="font-mono-metric font-semibold text-[#181622]">
+                      {data.counts.clean_clips}
+                    </span>
+                    <span className="text-[#5d586e]">clean clips</span>
+                  </motion.div>
 
-                <motion.div
-                  animate={{ y: [0, 6, 0] }}
-                  transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
-                  className="hidden sm:flex items-center gap-2 absolute -right-4 bottom-16 z-20 px-3.5 py-2 rounded-2xl bg-[#18181e]/90 backdrop-blur-md border border-[#e89149]/30 shadow-xl text-xs"
-                >
-                  <span className="font-mono-metric font-semibold text-[#f6ba77]">
-                    {data.counts.metric_rows.toLocaleString()}
-                  </span>
-                  <span className="text-[#9b968d]">metric rows</span>
-                </motion.div>
-              </>
-            )}
-            <AudioOrb size={330} />
-          </div>
-        </motion.div>
+                  <motion.div
+                    animate={{ y: [0, 6, 0] }}
+                    transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
+                    className="hidden sm:flex items-center gap-2 absolute -right-5 bottom-14 z-20 px-3.5 py-2 rounded-2xl bg-[#181622] text-[#faf7f2] shadow-lg text-xs"
+                  >
+                    <span className="font-mono-metric font-semibold text-[#c8b8f0]">
+                      {data.counts.metric_rows.toLocaleString()}
+                    </span>
+                    <span className="text-[#faf7f2]/80">evaluations</span>
+                  </motion.div>
+                </>
+              )}
+              <AudioOrb size={300} />
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Flower Meadow Horizon + Chrome Acoustic Discs */}
+        <MeadowBackdrop />
       </section>
 
       {/* Experiment Overview Numbers */}
       {data && (
         <section aria-label="Experiment overview">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-2xl ink-card p-5">
-              <p className="text-xs font-medium uppercase tracking-wider text-[#9b968d]">Clean Clips</p>
-              <p className="mt-2 text-3xl font-semibold text-[#f4f1ea]">
+            <div className="rounded-3xl pastel-card p-5">
+              <p className="text-xs font-medium uppercase tracking-wider text-[#5d586e]">Clean Clips</p>
+              <p className="mt-2 text-3xl font-semibold text-[#181622]">
                 <AnimatedCounter value={data.counts.clean_clips} />
               </p>
-              <p className="mt-1 text-xs text-[#9b968d]">LibriSpeech test-clean utterances</p>
+              <p className="mt-1 text-xs text-[#5d586e]">LibriSpeech test-clean utterances</p>
             </div>
 
-            <div className="rounded-2xl ink-card p-5">
-              <p className="text-xs font-medium uppercase tracking-wider text-[#9b968d]">Noisy Recordings</p>
-              <p className="mt-2 text-3xl font-semibold text-[#f4f1ea]">
+            <div className="rounded-3xl pastel-card p-5">
+              <p className="text-xs font-medium uppercase tracking-wider text-[#5d586e]">Noisy Recordings</p>
+              <p className="mt-2 text-3xl font-semibold text-[#181622]">
                 <AnimatedCounter value={data.counts.noisy_recordings} />
               </p>
-              <p className="mt-1 text-xs text-[#9b968d]">
+              <p className="mt-1 text-xs text-[#5d586e]">
                 4 SNRs ({data.snrs_db.join(", ")} dB) · {data.counts.noise_files.toLocaleString()} noise WAVs
               </p>
             </div>
 
-            <div className="rounded-2xl ink-card p-5">
-              <p className="text-xs font-medium uppercase tracking-wider text-[#9b968d]">Available Methods</p>
-              <p className="mt-2 text-3xl font-semibold text-[#f4f1ea]">
+            <div className="rounded-3xl pastel-card p-5">
+              <p className="text-xs font-medium uppercase tracking-wider text-[#5d586e]">Available Methods</p>
+              <p className="mt-2 text-3xl font-semibold text-[#181622]">
                 <AnimatedCounter value={data.counts.available_methods} />
-                <span className="text-base font-normal text-[#9b968d]"> / {data.counts.configured_methods}</span>
+                <span className="text-base font-normal text-[#5d586e]"> / {data.counts.configured_methods}</span>
               </p>
-              <p className="mt-1 text-xs text-[#9b968d]">
+              <p className="mt-1 text-xs text-[#5d586e]">
                 {data.skipped_methods.length} skipped (missing deps)
               </p>
             </div>
 
-            <div className="rounded-2xl ink-card p-5">
-              <p className="text-xs font-medium uppercase tracking-wider text-[#9b968d]">Completed Evaluations</p>
-              <p className="mt-2 text-3xl font-semibold text-[#f4f1ea]">
+            <div className="rounded-3xl pastel-card p-5">
+              <p className="text-xs font-medium uppercase tracking-wider text-[#5d586e]">Completed Evaluations</p>
+              <p className="mt-2 text-3xl font-semibold text-[#181622]">
                 <AnimatedCounter value={data.counts.metric_rows} />
               </p>
-              <p className="mt-1 text-xs text-[#9b968d]">
+              <p className="mt-1 text-xs text-[#5d586e]">
                 Quality rows · {data.counts.asr_rows} Whisper ASR rows ({data.counts.asr_clips_evaluated} clips)
               </p>
             </div>
@@ -224,16 +233,13 @@ export default function OverviewPage() {
         </section>
       )}
 
-      {/* Smooth 4-Step Pipeline Interactive Explorer */}
+      {/* Smooth 4-Step Pipeline */}
       <section id="how-it-works" className="space-y-6">
-        <div className="max-w-2xl">
-          <h2 className="font-serif-display text-3xl sm:text-4xl text-[#f4f1ea]">
-            How the Experiment Works
-          </h2>
-          <p className="mt-2 text-sm sm:text-base text-[#9b968d]">
-            This is an evaluation and benchmarking study—not a model-training project. Select any step to inspect what happens to the audio.
-          </p>
-        </div>
+        <SectionHeader
+          eyebrow="Benchmarking Pipeline"
+          title="How the Experiment Works"
+          subtitle="An evaluation and benchmarking study—no models are trained. Select any step below to see what happens to the audio."
+        />
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {STEPS.map((step, idx) => {
@@ -243,32 +249,31 @@ export default function OverviewPage() {
                 key={step.num}
                 type="button"
                 onClick={() => setActiveStep(idx)}
-                className={`text-left rounded-2xl p-5 border transition-all duration-200 ${
+                className={`text-left rounded-3xl p-5 border transition-all duration-200 ${
                   isSelected
-                    ? "bg-[#e89149]/15 border-[#e89149]/60 shadow-[0_0_24px_rgba(232,145,73,0.15)]"
-                    : "ink-card hover:border-white/20"
+                    ? "bg-[#efeafb] border-[#6b54b8]/45 shadow-sm"
+                    : "pastel-card hover:border-[#6b54b8]/25"
                 }`}
               >
                 <div className="flex items-center justify-between mb-3">
                   <span
                     className={`font-mono-metric text-xs px-2.5 py-1 rounded-full ${
                       isSelected
-                        ? "bg-[#e89149] text-[#09090b] font-semibold"
-                        : "bg-white/[0.06] text-[#9b968d]"
+                        ? "bg-[#181622] text-[#faf7f2] font-semibold"
+                        : "bg-[#faf7f2] text-[#5d586e] border border-[#181622]/[0.08]"
                     }`}
                   >
                     Step {step.num}
                   </span>
                 </div>
-                <h3 className="font-semibold text-base text-[#f4f1ea] mb-1.5">{step.title}</h3>
-                <p className="text-xs leading-relaxed text-[#9b968d]">{step.summary}</p>
+                <h3 className="font-semibold text-base text-[#181622] mb-1.5">{step.title}</h3>
+                <p className="text-xs leading-relaxed text-[#5d586e]">{step.summary}</p>
               </button>
             );
           })}
         </div>
 
-        {/* Dedicated Smooth Detail Stage (no grid jumping!) */}
-        <div className="rounded-2xl ink-card p-6 border-l-2 border-l-[#e89149]">
+        <div className="rounded-3xl pastel-card p-6 border-l-4 border-l-[#6b54b8]">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeStep}
@@ -279,16 +284,16 @@ export default function OverviewPage() {
               className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div>
-                <span className="font-mono-metric text-xs text-[#e89149] uppercase tracking-wider">
+                <span className="font-mono-metric text-xs text-[#6b54b8] font-semibold uppercase tracking-wider">
                   Step {STEPS[activeStep].num} — {STEPS[activeStep].title}
                 </span>
-                <p className="mt-1.5 text-sm text-[#f4f1ea]/90 leading-relaxed max-w-3xl">
+                <p className="mt-1.5 text-sm text-[#181622] leading-relaxed max-w-3xl">
                   {STEPS[activeStep].detail}
                 </p>
               </div>
               <Link
                 href="/compare"
-                className="shrink-0 text-xs font-semibold text-[#f6ba77] hover:underline underline-offset-4"
+                className="shrink-0 text-xs font-semibold text-[#6b54b8] hover:underline underline-offset-4"
               >
                 Hear this in Listen & Compare →
               </Link>
@@ -297,13 +302,13 @@ export default function OverviewPage() {
         </div>
       </section>
 
-      {/* Denoising Methods & Current Status */}
+      {/* Denoising Methods & Pipeline Status */}
       {data && (
-        <section className="grid lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-7 space-y-4">
-            <h2 className="font-serif-display text-3xl text-[#f4f1ea]">Denoising Methods</h2>
-            <p className="text-sm text-[#9b968d]">
-              Configured methods in <code className="font-mono-metric bg-white/[0.06] px-1.5 py-0.5 rounded text-[#f6ba77]">config.yaml</code>. Missing dependencies are skipped safely rather than faked.
+        <section className="flex flex-col lg:flex-row gap-8 items-start">
+          <div className="lg:w-7/12 min-w-0 space-y-4">
+            <h2 className="font-serif-display text-3xl text-[#181622]">Denoising Methods</h2>
+            <p className="text-sm text-[#5d586e]">
+              Configured methods in <code className="font-mono-metric bg-[#efeafb] px-1.5 py-0.5 rounded text-[#6b54b8]">config.yaml</code>. Missing dependencies are skipped safely rather than faked.
             </p>
             <div className="grid sm:grid-cols-2 gap-3.5">
               {data.methods.map((m) => (
@@ -311,84 +316,84 @@ export default function OverviewPage() {
                   key={m.id}
                   whileHover={{ y: -2 }}
                   transition={{ duration: 0.15 }}
-                  className={`rounded-2xl p-4 border ${
-                    m.available ? "ink-card" : "bg-white/[0.02] border-white/[0.05] opacity-70"
+                  className={`rounded-3xl p-4 border ${
+                    m.available ? "pastel-card" : "bg-[#faf7f2]/60 border-[#181622]/[0.06] opacity-75"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="font-semibold text-sm text-[#f4f1ea]">{m.label}</span>
+                    <span className="font-semibold text-sm text-[#181622]">{m.label}</span>
                     {m.available ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#e2ede0] text-[#375a45]">
                         <CheckCircle2 className="w-3 h-3" /> Tested
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/25">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#f8e3eb] text-[#8f3b58]">
                         <AlertTriangle className="w-3 h-3" /> Skipped
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[#9b968d]">{m.short}</p>
+                  <p className="text-xs text-[#5d586e]">{m.short}</p>
                   {m.reason && (
-                    <p className="mt-2 text-[11px] text-amber-300/90 font-medium">{m.reason}</p>
+                    <p className="mt-2 text-[11px] text-[#8f3b58] font-medium">{m.reason}</p>
                   )}
                 </motion.div>
               ))}
             </div>
           </div>
 
-          <div className="lg:col-span-5 rounded-3xl ink-card p-6 space-y-4">
-            <div className="flex items-center gap-2 text-[#f6ba77]">
+          <div className="lg:w-5/12 min-w-0 rounded-3xl pastel-card p-6 space-y-4">
+            <div className="flex items-center gap-2 text-[#6b54b8]">
               <Sliders className="w-4 h-4" />
-              <h3 className="font-serif-display text-2xl text-[#f4f1ea]">Key Metrics & Pipeline Status</h3>
+              <h3 className="font-serif-display text-2xl text-[#181622]">Key Metrics & Pipeline Status</h3>
             </div>
 
             <div className="space-y-2.5 text-sm">
-              <div className="flex items-center justify-between py-2 border-b border-white/[0.07]">
-                <span className="text-[#9b968d]">
+              <div className="flex items-center justify-between py-2 border-b border-[#181622]/[0.07]">
+                <span className="text-[#5d586e]">
                   STOI <MetricInfoBadge term="STOI" />
                 </span>
-                <span className="font-medium text-emerald-300">Available (1,200 rows)</span>
+                <span className="font-medium text-[#375a45]">Available (1,200 rows)</span>
               </div>
-              <div className="flex items-center justify-between py-2 border-b border-white/[0.07]">
-                <span className="text-[#9b968d]">
+              <div className="flex items-center justify-between py-2 border-b border-[#181622]/[0.07]">
+                <span className="text-[#5d586e]">
                   SI-SDR <MetricInfoBadge term="SI-SDR" />
                 </span>
-                <span className="font-medium text-emerald-300">Available (1,200 rows)</span>
+                <span className="font-medium text-[#375a45]">Available (1,200 rows)</span>
               </div>
-              <div className="flex items-center justify-between py-2 border-b border-white/[0.07]">
-                <span className="text-[#9b968d]">
+              <div className="flex items-center justify-between py-2 border-b border-[#181622]/[0.07]">
+                <span className="text-[#5d586e]">
                   Whisper WER ({data.whisper_model}) <MetricInfoBadge term="WER" />
                 </span>
-                <span className="font-medium text-[#f6ba77]">
+                <span className="font-medium text-[#6b54b8]">
                   Partial ({data.counts.asr_clips_evaluated} / {data.counts.clean_clips} clips)
                 </span>
               </div>
-              <div className="flex items-center justify-between py-2 border-b border-white/[0.07]">
-                <span className="text-[#9b968d]">
+              <div className="flex items-center justify-between py-2 border-b border-[#181622]/[0.07]">
+                <span className="text-[#5d586e]">
                   PESQ <MetricInfoBadge term="PESQ" />
                 </span>
-                <span className="font-medium text-amber-300">
+                <span className="font-medium text-[#8f3b58]">
                   {data.pesq_available ? "Available" : "Unavailable (missing package)"}
                 </span>
               </div>
             </div>
 
             {data.noise_category_note && (
-              <p className="text-xs text-[#9b968d] bg-white/[0.03] p-3 rounded-xl border border-white/[0.06]">
-                <strong className="text-[#f4f1ea]">Note:</strong> {data.noise_category_note}
+              <p className="text-xs text-[#5d586e] bg-[#efeafb]/60 p-3 rounded-2xl border border-[#6b54b8]/15">
+                <strong className="text-[#181622]">Note:</strong> {data.noise_category_note}
               </p>
             )}
 
             <div className="pt-1 flex items-center justify-between">
               <Link
                 href="/findings"
-                className="text-xs font-semibold text-[#f6ba77] underline underline-offset-4 hover:text-[#e89149]"
+                className="text-xs font-semibold text-[#6b54b8] underline underline-offset-4 hover:text-[#181622]"
               >
-                Read full Findings report →
+                Methodology & Findings →
               </Link>
               <Link
                 href="/compare"
-                className="text-xs font-semibold text-[#f6ba77] underline underline-offset-4 hover:text-[#e89149]"
+                className="text-xs font-semibold text-[#6b54b8] underline underline-offset-4 hover:text-[#181622]"
               >
                 Listen & Compare audio →
               </Link>

@@ -209,10 +209,10 @@ export const GLOSSARY: Record<
 };
 
 export const METHOD_COLORS: Record<string, string> = {
-  clean: "#F4F1EA",
-  noisy: "#7E7A72",
-  noisereduce: "#E89149",
-  spectral_subtraction: "#5CC8A1",
-  rnnoise: "#89A8E8",
-  deepfilternet: "#F6BA77",
+  clean: "#181622",
+  noisy: "#8C869E",
+  noisereduce: "#6B54B8",
+  spectral_subtraction: "#375A45",
+  rnnoise: "#C25E7A",
+  deepfilternet: "#4F7CAC",
 };
