@@ -1,94 +1,177 @@
-# Noise Suppression Shootout
+# Noise Suppression Shootout — Interactive Audio Research Lab
 
-**Question:** which speech denoiser works best at which noise level - and does denoising always help ASR?
+**Research Question:** *Does removing background noise always improve speech recognition?*
 
-Clean LibriSpeech utterances are mixed with ESC-50 noise at several SNRs, run through several denoisers, then scored with
-objective metrics (STOI, SI-SDR, optional PESQ) **and** with Whisper WER. A Streamlit app lets you inspect results, listen
-side by side, and run a blind A/B listening test.
+Noise Suppression Shootout is an open-source **evaluation and benchmarking study** (no models are trained). It measures how different noise suppression algorithms affect both **human-perceived speech quality** and **machine speech recognition (Whisper ASR)**.
 
-> **Hypothesis to test (not assumed):** denoisers can make audio *sound* cleaner yet *increase* Whisper WER because of artifacts.
-> `results/findings.md` is generated from the data and states whether the data supports this.
->
-> *Evaluation study with open-source baselines. No models are trained.*
+> **Core Hypothesis to Test:** Noise suppressors can make audio *sound* cleaner to human ears while accidentally introducing subtle distortions ("artifacts") that **increase Whisper's Word Error Rate (WER)**. All conclusions are computed directly from your local experiment CSVs—never assumed or fabricated.
 
-## Methods
-| name | what | extra install |
-|---|---|---|
-| `noisy` | no denoising (baseline) | - |
-| `noisereduce` | spectral gating (`noisereduce` package) | included |
-| `spectral_subtraction` | small own baseline: over-subtraction + spectral floor | none |
-| `rnnoise` | RNNoise via `pyrnnoise` | `pip install pyrnnoise` |
-| `deepfilternet` | DeepFilterNet | `pip install deepfilternet` (needs torch) |
+---
 
-Methods whose dependency is missing are **skipped with a warning**; they never crash the pipeline.
+## How the Experiment Works (Beginner-Friendly Guide)
 
-## 1. Install
+1. **Start with Clean Speech** — Select 100 studio-clean human speech recordings from **LibriSpeech `test-clean`** (2–15 seconds each, paired with verified human transcripts).
+2. **Add Real-World Background Noise** — Mix the clean speech with background sounds (rain, engines, keyboards, vacuum cleaners, etc.) from **ESC-50**.
+3. **Test Multiple Noise Levels (SNR)** — Create 400 noisy mixtures at **0, 5, 10, and 20 dB SNR**.
+   - *What is SNR?* **Signal-to-Noise Ratio** tells us how loud the voice is compared to the noise. `0 dB` means the noise is just as loud as the speech; `20 dB` means the speech is much louder.
+4. **Run Noise Suppressors** — Process the 400 noisy recordings through each available denoiser (`noisereduce`, `spectral_subtraction`, and optionally `rnnoise` / `deepfilternet`). Missing dependencies are skipped safely.
+5. **Compare the Audio Side-by-Side** — Listen to the original clean, noisy, and denoised recordings and inspect their waveforms and spectrograms.
+6. **Measure Quality & Intelligibility** — Score every clip against the clean original using objective metrics:
+   - **STOI (0 to 1, higher is better):** Measures how understandable the words remain.
+   - **SI-SDR (dB, higher is better):** Measures how closely the denoised waveform matches the clean recording.
+   - **PESQ (optional, higher is better):** ITU perceptual quality score (requires optional `pesq` C package).
+7. **Run Whisper Speech Recognition (ASR)** — Transcribe clean, noisy, and denoised audio with OpenAI Whisper and measure **WER** (Word Error Rate — percentage of words Whisper got wrong; **lower is better**).
+8. **Generate Statistics, Charts & Findings** — Compute 95% bootstrap confidence intervals, paired Wilcoxon tests, interactive charts, and an auto-generated `results/findings.md` report.
+
+---
+
+## Architecture Overview
+
+The project separates the **Python evaluation pipeline** from the **Interactive Research Lab UI**, using your local CSVs and audio files as the single source of truth (no database required):
+
+```text
+src/*.py (Python Pipeline) ──▶ data/ & outputs/ & results/*.csv + findings.md
+                                              │
+                                              ▼
+                                 api/server.py (Port 8000)
+                                 Serves CSVs, audio streams,
+                                 and saves listening_test.csv
+                                              │
+                                              ▼
+                                 web/ Next.js App (Port 3000)
+                                 • Overview + 3D Reactive Audio Orb
+                                 • Results Explorer (Recharts + CI)
+                                 • Listen & Compare (Waveforms + Spectrograms)
+                                 • Blind Listening Test (A/B + Win Rates)
+                                 • Findings Report
+```
+
+*(The legacy Streamlit app remains preserved at `app/streamlit_app.py`.)*
+
+---
+
+## Current Project Status
+
+See [`PROJECT_STATUS.md`](PROJECT_STATUS.md) for the full audit:
+- **Completed:** 100 clean clips, 2,000 noise WAVs, 400 noisy mixtures, `noisereduce` (400 WAVs), `spectral_subtraction` (400 WAVs), 1,200 quality metric rows (`STOI`, `SI-SDR`), 130 Whisper ASR rows (10 clips evaluated), `summary.csv`, `stats.csv`, charts, and `results/findings.md`.
+- **Skipped / Incomplete:** `rnnoise` and `deepfilternet` (missing optional packages), `pesq` (missing package), and the remaining 90 Whisper clips (blocked by local SSL certificate error during model download).
+
+---
+
+## Quick Start on macOS
+
+### 1. Prerequisites
+- **Python 3.10+** (`python3 --version`)
+- **Node.js 18+ & npm** (`node --version && npm --version`)
+- **ffmpeg** (recommended for Whisper):
+  ```bash
+  brew install ffmpeg
+  ```
+
+### 2. Install Python Dependencies
 ```bash
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+# Create and activate a virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
+
+# Install core pipeline dependencies
 pip install -r requirements.txt
-pip install pyrnnoise            # optional
-pip install deepfilternet        # optional (pulls torch)
-pip install pesq                 # optional (may need a C compiler)
+
+# Optional denoisers & metrics (pipeline skips them gracefully if omitted)
+pip install pyrnnoise       # RNNoise
+pip install deepfilternet   # DeepFilterNet (pulls PyTorch)
+pip install pesq            # PESQ metric (requires Xcode Command Line Tools)
 ```
-ffmpeg is recommended (Whisper uses it): `sudo apt install ffmpeg` / `brew install ffmpeg`.
 
-## 2. Get the data (manual - ~350 MB + ~600 MB)
-1. **LibriSpeech test-clean**: https://www.openslr.org/12 -> `test-clean.tar.gz`. Extract so that `*.trans.txt` and `*.flac`
-   files live somewhere under `data/clean/` (e.g. `data/clean/LibriSpeech/test-clean/...`).
-2. **ESC-50**: https://github.com/karolpiczak/ESC-50 (download ZIP). Copy its `audio/` and `meta/` folders into `data/noise/`
-   so you have `data/noise/audio/*.wav` and `data/noise/meta/esc50.csv`.
-
-Check the licences/terms of both datasets yourself before redistributing anything.
-
-## 3. Run
+### 3. Install Frontend Dependencies
 ```bash
-python -m src.run_all --skip-asr              # fast first result: STOI / SI-SDR (no Whisper)
-python -m src.run_all --skip-prepare --asr-limit 10   # add Whisper on 10 clips as a quick test
-python -m src.run_all --skip-prepare          # full run incl. Whisper WER (resumable, cached)
-streamlit run app/streamlit_app.py
+cd web
+npm install
+npm run build
+cd ..
 ```
-Stages can also be run one by one: `prepare_data`, `mix_noise`, `run_denoisers`, `metrics`, `asr_eval`, `aggregate`, `report`
-(`python -m src.<name> [--config config.yaml]`). Everything is configured in `config.yaml` (SNRs, #clips, methods, Whisper size,
-noise classes, seed). Whisper `base` on CPU is slow for 100 clips x 4 SNRs x methods - start with `--asr-limit`, or use a GPU /
-`asr_backend: faster-whisper`.
 
-### Try the pipeline without any download (synthetic data)
+---
+
+## Launching the Interactive Dashboard
+
+### Option A: One-Command Launcher (Recommended)
 ```bash
-python -m src.make_demo_data && python -m src.run_all --config config.demo.yaml --skip-asr
-NS_CONFIG=config.demo.yaml streamlit run app/streamlit_app.py
+chmod +x run_dashboard.sh
+./run_dashboard.sh
 ```
-Demo audio is synthetic tones, **not speech**: use it only to check that the plumbing works, never to draw conclusions.
+Then open **[http://localhost:3000](http://localhost:3000)** in your browser.
 
-## 4. Outputs
-- `results/metrics.csv` per clip x method x SNR; `results/asr.csv` transcripts + WER/CER
-- `results/summary.csv` mean + 95% bootstrap CI; `results/stats.csv` paired WER differences (bootstrap CI + Wilcoxon)
-- `results/charts/*.png`, `results/findings.md` (auto-generated), `results/listening_test.csv` (from the app)
+### Option B: Two Terminals (Development Mode)
+**Terminal 1 — Start the Python API:**
+```bash
+python3 api/server.py --port 8000
+```
 
-## 5. App pages
-Overview - Results Explorer (filters, CI charts, per-category table) - Listen & Compare (players, waveform, spectrogram, word diff
-vs reference) - Blind Listening Test (hidden method names, randomised A/B, artifact tags, win-rate, agreement with STOI) - Findings.
+**Terminal 2 — Start the Next.js Frontend:**
+```bash
+cd web
+npm run dev
+```
+Open **[http://localhost:3000](http://localhost:3000)**.
 
-## 6. Tests
-`python -m pytest -q` (SNR accuracy, metric sanity, denoiser lengths, end-to-end smoke test on synthetic data, ASR-stage plumbing
-with a fake transcriber, all app pages render).
+---
 
-## Key findings
-_Fill this in from `results/findings.md` after your real run. Do not copy numbers from anywhere else._
+## Running the Experiment Pipeline
 
-## Limitations
-Small sample; synthetic mixing (ESC-50 clips are short and looped); one ASR model; objective metrics are proxies; WER is the
-mean of per-utterance WERs.
+Your repository already contains generated data in `data/`, `outputs/`, and `results/`. You do **not** need to re-run the pipeline just to use the dashboard.
 
-## Implementation status
-| feature | status | notes |
+If you want to run or extend the experiment yourself:
+
+```bash
+# 1. Fast run without Whisper ASR (computes STOI & SI-SDR, summaries, charts, findings.md)
+python3 -m src.run_all --skip-asr
+
+# 2. Quick Whisper ASR test on the first 10 clips (resumable & cached)
+python3 -m src.run_all --skip-prepare --asr-limit 10
+
+# 3. Full run including Whisper ASR on all 100 clips
+python3 -m src.run_all --skip-prepare
+```
+
+### Run Individual Pipeline Stages
+```bash
+python3 -m src.prepare_data --config config.yaml
+python3 -m src.mix_noise --config config.yaml
+python3 -m src.run_denoisers --config config.yaml
+python3 -m src.metrics --config config.yaml
+python3 -m src.asr_eval --config config.yaml --limit 10
+python3 -m src.aggregate --config config.yaml
+python3 -m src.report --config config.yaml
+```
+
+### Test With Synthetic Demo Data (No Downloads Required)
+```bash
+python3 -m src.make_demo_data
+python3 -m src.run_all --config config.demo.yaml --skip-asr
+NS_CONFIG=config.demo.yaml python3 api/server.py --port 8000
+```
+
+---
+
+## How to Interpret the Results
+
+| Metric | What It Measures | Better Direction |
 |---|---|---|
-| data prep, noise mixing (exact SNR, tested) | implemented + tested | tested on synthetic data and unit tests |
-| noisereduce, spectral_subtraction, RNNoise | implemented + tested | RNNoise tested via pyrnnoise on Linux |
-| DeepFilterNet | implemented, **untested** | written to its documented API; verify on your machine |
-| STOI, SI-SDR | implemented + tested | |
-| PESQ | optional, **untested** | NaN if `pesq` missing |
-| DNSMOS | **not implemented** | needs external ONNX model download |
-| Whisper ASR stage (WER/CER, caching) | implemented; plumbing tested with a fake transcriber, **Whisper itself never run here** | first real run is on you |
-| aggregate (bootstrap CI, Wilcoxon, charts), findings.md | implemented + tested | |
-| Streamlit app (5 pages, blind test) | implemented + tested headlessly | audio playback not checked in a real browser |
-# Noise-Suppression-Shootout
+| **STOI** | Speech intelligibility (0.0 to 1.0) | **Higher is better** |
+| **SI-SDR** | Waveform fidelity vs clean speech (dB) | **Higher is better** |
+| **WER** | Whisper Word Error Rate (%) | **Lower is better** |
+| **Delta-WER** | `Denoised WER - Noisy WER` (percentage points) | **Negative is better** (positive means denoising hurt ASR) |
+| **95% Bootstrap CI** | Uncertainty range across clips | Narrower = more certain; if Delta-WER CI crosses `0`, the change is not statistically significant |
+
+---
+
+## Running Tests
+
+```bash
+# Python unit & smoke tests (inside your activated .venv)
+python3 -m pytest -q
+
+# Frontend TypeScript & production build check
+cd web && npm run build
+```

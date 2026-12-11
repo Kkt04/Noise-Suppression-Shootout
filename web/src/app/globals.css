@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+:root {
+  --ivory: #f7f4eb;
+  --ivory-card: #fdfcf7;
+  --ivory-muted: #ede9dc;
+  --sage: #8da38e;
+  --sage-light: #cddbc9;
+  --forest: #1f3a2b;
+  --forest-soft: #2e523d;
+  --lime: #c7e46d;
+  --charcoal: #1c231f;
+  --charcoal-muted: #556259;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--ivory);
+  color: var(--charcoal);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-serif-display {
+  font-family: "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+}
+
+.font-mono-metric {
+  font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Subtle organic background aura */
+.botanical-aura {
+  background:
+    radial-gradient(60% 50% at 75% 20%, rgba(199, 228, 109, 0.22) 0%, rgba(199, 228, 109, 0) 70%),
+    radial-gradient(50% 45% at 15% 75%, rgba(141, 163, 142, 0.2) 0%, rgba(141, 163, 142, 0) 70%),
+    linear-gradient(180deg, #f7f4eb 0%, #f3efe3 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
