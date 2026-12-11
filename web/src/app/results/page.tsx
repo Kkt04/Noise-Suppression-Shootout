@@ -15,7 +15,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Download, Filter, Info } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Filter, Info } from "lucide-react";
 import { RevealFromLeft, RevealFromRight, RevealUp } from "@/components/DesignSystem";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { MetricInfoBadge } from "@/components/TooltipGlossary";
@@ -49,6 +49,26 @@ function ChartExplainer({
   );
 }
 
+const CATEGORY_LABELS: Record<string, string> = {
+  animals: "Animals",
+  domestic: "Domestic",
+  human_nonspeech: "Human Non-Speech",
+  natural_soundscapes: "Natural Soundscapes",
+  urban: "Urban",
+};
+
+function formatCategoryLabel(cat: string): string {
+  return (
+    CATEGORY_LABELS[cat] ||
+    cat
+      .split("_")
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ")
+  );
+}
+
+const CATEGORY_PAGE_SIZE = 5;
+
 export default function ResultsExplorerPage() {
   const { theme } = useTheme();
   const [data, setData] = useState<ResultsData | null>(null);
@@ -56,6 +76,7 @@ export default function ResultsExplorerPage() {
   const [selMethods, setSelMethods] = useState<string[]>([]);
   const [selSnrs, setSelSnrs] = useState<number[]>([]);
   const [selCats, setSelCats] = useState<string[]>([]);
+  const [catPage, setCatPage] = useState(1);
 
   const isDark = theme === "dark";
   const gridStroke = isDark ? "rgba(255,255,255,0.08)" : "rgba(24,22,34,0.08)";
@@ -203,6 +224,24 @@ export default function ResultsExplorerPage() {
 
   const hasWer = werChartData.some((r) => selMethods.some((m) => r[m] !== undefined));
 
+  const filteredCategoryRows = useMemo(() => {
+    if (!data) return [];
+    return data.by_category.filter(
+      (c) => selMethods.includes(c.method) && selCats.includes(c.noise_category)
+    );
+  }, [data, selMethods, selCats]);
+
+  const totalCatPages = Math.max(1, Math.ceil(filteredCategoryRows.length / CATEGORY_PAGE_SIZE));
+
+  const pagedCategoryRows = useMemo(() => {
+    const start = (catPage - 1) * CATEGORY_PAGE_SIZE;
+    return filteredCategoryRows.slice(start, start + CATEGORY_PAGE_SIZE);
+  }, [filteredCategoryRows, catPage]);
+
+  useEffect(() => {
+    setCatPage(1);
+  }, [selMethods, selSnrs, selCats]);
+
   if (loading) {
     return <PageSkeleton />;
   }
@@ -251,11 +290,17 @@ export default function ResultsExplorerPage() {
 
       <RevealUp>
         <div className="rounded-3xl pastel-card p-5 space-y-4">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
-            <Filter className="w-3.5 h-3.5" />
-            <span>Filter Experiment Slice</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+              <Filter className="w-3.5 h-3.5" />
+              <span>Filter Experiment Slice</span>
+            </div>
+            <span className="text-[11px] font-mono-metric text-[var(--text-muted)]">
+              {filteredRows.length.toLocaleString()} / {data.rows.length.toLocaleString()} clips
+            </span>
           </div>
-          <div className="grid md:grid-cols-3 gap-4 text-xs">
+
+          <div className="grid sm:grid-cols-2 gap-4 text-xs">
             <div>
               <p className="font-medium text-[var(--text-muted)] mb-2">Methods</p>
               <div className="flex flex-wrap gap-1.5">
@@ -266,7 +311,7 @@ export default function ResultsExplorerPage() {
                     className={`px-3 py-1.5 rounded-full font-medium transition-colors ${
                       selMethods.includes(m)
                         ? "bg-[var(--text-primary)] text-[var(--bg-page)]"
-                        : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"
+                        : "bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     {m}
@@ -287,7 +332,7 @@ export default function ResultsExplorerPage() {
                     className={`px-3 py-1.5 rounded-full font-mono-metric font-medium transition-colors ${
                       selSnrs.includes(s)
                         ? "bg-[var(--text-primary)] text-[var(--bg-page)]"
-                        : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"
+                        : "bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     {s} dB
@@ -295,24 +340,39 @@ export default function ResultsExplorerPage() {
                 ))}
               </div>
             </div>
+          </div>
 
-            <div>
-              <p className="font-medium text-[var(--text-muted)] mb-2">Noise Category</p>
-              <div className="flex flex-wrap gap-1.5">
-                {allCats.map((c) => (
+          <div className="pt-3 border-t border-[var(--hairline)] text-xs">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <p className="font-medium text-[var(--text-muted)]">Noise Categories</p>
+              <span className="text-[11px] text-[var(--text-muted)]">
+                {selCats.length} of {allCats.length} selected
+              </span>
+            </div>
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {allCats.map((c) => {
+                const active = selCats.includes(c);
+                return (
                   <button
                     key={c}
+                    type="button"
                     onClick={() => toggle(selCats, c, setSelCats)}
-                    className={`px-3 py-1.5 rounded-full font-medium transition-colors ${
-                      selCats.includes(c)
-                        ? "bg-[var(--text-primary)] text-[var(--bg-page)]"
-                        : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"
+                    aria-pressed={active}
+                    className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl border text-xs font-medium transition-all ${
+                      active
+                        ? "bg-[var(--bg-subtle)] border-[var(--accent)]/45 text-[var(--text-primary)] shadow-xs"
+                        : "bg-[var(--bg-subtle)]/30 border-[var(--hairline)] text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]/60 hover:text-[var(--text-primary)]"
                     }`}
                   >
-                    {c}
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                        active ? "bg-[var(--accent)]" : "bg-[var(--text-muted)]/40"
+                      }`}
+                    />
+                    <span>{formatCategoryLabel(c)}</span>
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -506,72 +566,136 @@ export default function ResultsExplorerPage() {
             </RevealFromRight>
           </div>
 
-          <div className="flex flex-col lg:flex-row gap-6">
-            <RevealFromLeft className="lg:w-2/3 min-w-0 rounded-3xl pastel-card p-6 overflow-x-auto">
+          <div className="grid lg:grid-cols-12 gap-6 items-stretch">
+            <RevealFromLeft className="lg:col-span-7 min-w-0 rounded-3xl pastel-card p-6 flex flex-col">
               <h2 className="font-serif-display text-2xl text-[var(--text-primary)] mb-4">
                 Filtered Comparison Table
               </h2>
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-[var(--hairline)] text-left text-xs uppercase text-[var(--text-muted)]">
-                    <th className="py-2 pr-4">Method</th>
-                    <th className="py-2 pr-4">SNR</th>
-                    <th className="py-2 pr-4">Clips (n)</th>
-                    <th className="py-2 pr-4">STOI</th>
-                    <th className="py-2 pr-4">SI-SDR (dB)</th>
-                    <th className="py-2">Whisper WER</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tableRows.map((r) => (
-                    <tr key={`${r.method}-${r.snr}`} className="border-b border-[var(--hairline)]">
-                      <td className="py-2.5 pr-4 font-medium text-[var(--text-primary)]">{r.method}</td>
-                      <td className="py-2.5 pr-4 font-mono-metric text-xs text-[var(--text-muted)]">{r.snr} dB</td>
-                      <td className="py-2.5 pr-4 font-mono-metric text-xs text-[var(--text-muted)]">{r.n}</td>
-                      <td className="py-2.5 pr-4 font-mono-metric text-xs text-[var(--text-primary)]">
-                        {r.stoi !== null ? r.stoi.toFixed(3) : "n/a"}
-                      </td>
-                      <td className="py-2.5 pr-4 font-mono-metric text-xs text-[var(--text-primary)]">
-                        {r.sisdr !== null ? r.sisdr.toFixed(2) : "n/a"}
-                      </td>
-                      <td className="py-2.5 font-mono-metric text-xs text-[var(--accent)] font-semibold">
-                        {r.wer !== null ? `${(r.wer * 100).toFixed(1)}% (n=${r.werN})` : "n/a"}
-                      </td>
+              <div className="overflow-x-auto flex-1">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-[var(--hairline)] text-left text-xs uppercase text-[var(--text-muted)]">
+                      <th className="py-2 pr-4">Method</th>
+                      <th className="py-2 pr-4">SNR</th>
+                      <th className="py-2 pr-4">Clips (n)</th>
+                      <th className="py-2 pr-4">STOI</th>
+                      <th className="py-2 pr-4">SI-SDR (dB)</th>
+                      <th className="py-2">Whisper WER</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {tableRows.map((r) => (
+                      <tr key={`${r.method}-${r.snr}`} className="border-b border-[var(--hairline)]">
+                        <td className="py-2.5 pr-4 font-medium text-[var(--text-primary)]">{r.method}</td>
+                        <td className="py-2.5 pr-4 font-mono-metric text-xs text-[var(--text-muted)]">{r.snr} dB</td>
+                        <td className="py-2.5 pr-4 font-mono-metric text-xs text-[var(--text-muted)]">{r.n}</td>
+                        <td className="py-2.5 pr-4 font-mono-metric text-xs text-[var(--text-primary)]">
+                          {r.stoi !== null ? r.stoi.toFixed(3) : "n/a"}
+                        </td>
+                        <td className="py-2.5 pr-4 font-mono-metric text-xs text-[var(--text-primary)]">
+                          {r.sisdr !== null ? r.sisdr.toFixed(2) : "n/a"}
+                        </td>
+                        <td className="py-2.5 font-mono-metric text-xs text-[var(--accent)] font-semibold">
+                          {r.wer !== null ? `${(r.wer * 100).toFixed(1)}% (n=${r.werN})` : "n/a"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </RevealFromLeft>
 
-            <RevealFromRight className="lg:w-1/3 min-w-0 rounded-3xl pastel-card p-6 space-y-3">
-              <h2 className="font-serif-display text-2xl text-[var(--text-primary)]">By Noise Category</h2>
-              {allCats.length === 1 && allCats[0] === "noise" && (
-                <div className="flex items-start gap-2 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--accent)]/20 p-3 text-xs text-[var(--text-muted)]">
-                  <Info className="w-4 h-4 shrink-0 text-[var(--accent)] mt-0.5" />
-                  <span>
-                    All mixtures are labeled <code className="font-mono-metric text-[var(--accent)]">noise</code> because{" "}
-                    <code className="font-mono-metric text-[var(--accent)]">esc50.csv</code> was not present during mixing.
+            <RevealFromRight className="lg:col-span-5 min-w-0 rounded-3xl pastel-card p-6 flex flex-col justify-between">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-serif-display text-2xl text-[var(--text-primary)]">By Noise Category</h2>
+                  <span className="text-[11px] font-mono-metric px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] text-[var(--accent)]">
+                    {filteredCategoryRows.length} rows
                   </span>
                 </div>
-              )}
-              <div className="space-y-2.5">
-                {data.by_category.map((c) => (
-                  <div
-                    key={`${c.method}-${c.noise_category}`}
-                    className="rounded-2xl bg-[var(--bg-input)] border border-[var(--hairline)] p-3.5 text-xs space-y-1"
-                  >
-                    <div className="flex items-center justify-between font-semibold text-[var(--text-primary)]">
-                      <span>{c.method}</span>
-                      <span className="font-mono-metric text-[11px] text-[var(--accent)]">{c.noise_category}</span>
-                    </div>
-                    <div className="flex justify-between text-[var(--text-muted)] font-mono-metric">
-                      <span>STOI: {c.stoi?.toFixed(3) ?? "n/a"}</span>
-                      <span>SI-SDR: {c.sisdr?.toFixed(2) ?? "n/a"}</span>
-                      <span>WER: {c.wer != null ? `${(c.wer * 100).toFixed(1)}%` : "n/a"}</span>
-                    </div>
+
+                {allCats.length === 1 && allCats[0] === "noise" && (
+                  <div className="flex items-start gap-2 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--accent)]/20 p-3 text-xs text-[var(--text-muted)]">
+                    <Info className="w-4 h-4 shrink-0 text-[var(--accent)] mt-0.5" />
+                    <span>
+                      All mixtures are labeled <code className="font-mono-metric text-[var(--accent)]">noise</code> because{" "}
+                      <code className="font-mono-metric text-[var(--accent)]">esc50.csv</code> was not present during mixing.
+                    </span>
                   </div>
-                ))}
+                )}
+
+                {pagedCategoryRows.length === 0 ? (
+                  <div className="rounded-2xl bg-[var(--bg-subtle)]/40 border border-[var(--hairline)] p-6 text-center text-xs text-[var(--text-muted)]">
+                    No category records match the current method and category filters.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-2xl bg-[var(--bg-subtle)]/35 border border-[var(--hairline)]">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="border-b border-[var(--hairline)] bg-[var(--bg-subtle)]/65 text-left text-[11px] uppercase text-[var(--text-muted)]">
+                          <th className="py-2.5 pl-3.5 pr-2">Method</th>
+                          <th className="py-2.5 px-2">Category</th>
+                          <th className="py-2.5 px-2 text-right">STOI</th>
+                          <th className="py-2.5 px-2 text-right">SI-SDR</th>
+                          <th className="py-2.5 pl-2 pr-3.5 text-right">WER</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pagedCategoryRows.map((c) => (
+                          <tr
+                            key={`${c.method}-${c.noise_category}`}
+                            className="border-b last:border-b-0 border-[var(--hairline)] hover:bg-[var(--bg-subtle)]/40 transition-colors"
+                          >
+                            <td className="py-3 pl-3.5 pr-2 font-medium text-[var(--text-primary)] whitespace-nowrap">
+                              {c.method}
+                            </td>
+                            <td className="py-3 px-2 text-[var(--accent)] font-medium">
+                              {formatCategoryLabel(c.noise_category)}
+                            </td>
+                            <td className="py-3 px-2 text-right font-mono-metric text-[var(--text-primary)]">
+                              {c.stoi?.toFixed(3) ?? "n/a"}
+                            </td>
+                            <td className="py-3 px-2 text-right font-mono-metric text-[var(--text-primary)]">
+                              {c.sisdr?.toFixed(2) ?? "n/a"}
+                            </td>
+                            <td className="py-3 pl-2 pr-3.5 text-right font-mono-metric font-semibold text-[var(--accent)]">
+                              {c.wer != null ? `${(c.wer * 100).toFixed(1)}%` : "n/a"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
+
+              {filteredCategoryRows.length > 0 && (
+                <div className="mt-4 pt-3 border-t border-[var(--hairline)] flex items-center justify-between gap-2 text-xs">
+                  <span className="text-[var(--text-muted)] font-mono-metric">
+                    Page {catPage} of {totalCatPages}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setCatPage((p) => Math.max(1, p - 1))}
+                      disabled={catPage === 1}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--bg-subtle)]/60 border border-[var(--hairline)] text-[var(--text-primary)] font-medium hover:bg-[var(--bg-subtle)] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>Prev</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCatPage((p) => Math.min(totalCatPages, p + 1))}
+                      disabled={catPage === totalCatPages}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--bg-subtle)]/60 border border-[var(--hairline)] text-[var(--text-primary)] font-medium hover:bg-[var(--bg-subtle)] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                    >
+                      <span>Next</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </RevealFromRight>
           </div>
         </>

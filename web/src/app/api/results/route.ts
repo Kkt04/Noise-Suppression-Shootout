@@ -74,7 +74,7 @@ export async function GET() {
         method: r.method,
         clip: r.clip,
         snr,
-        noise_category: r.noise_category,
+        noise_category: r.noise_group || r.noise_category,
         stoi: toFloat(r.stoi),
         sisdr: toFloat(r.sisdr),
         pesq: toFloat(r.pesq),

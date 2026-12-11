@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { AudioOrb } from "@/components/AudioOrb";
 import { createAudioLevel } from "@/lib/audioLevel";
-import { MeadowBackdrop } from "@/components/MeadowHeroArt";
+import { MeadowBackdrop, HeroAtmosphere } from "@/components/MeadowHeroArt";
 import {
   RevealFromLeft,
   RevealFromRight,
@@ -63,6 +63,7 @@ export default function OverviewPage() {
   const [sampleMethod, setSampleMethod] = useState<string>("noisy");
   const [isSamplePlaying, setIsSamplePlaying] = useState(false);
 
+  const heroSectionRef = useRef<HTMLElement | null>(null);
   const heroAudioRef = useRef<HTMLAudioElement | null>(null);
   const levelGetterRef = useRef<(() => number) | null>(null);
   const levelCleanupRef = useRef<(() => void) | null>(null);
@@ -111,7 +112,8 @@ export default function OverviewPage() {
   return (
     <div className="space-y-20">
       {/* Flower-Meadow Inspired Hero */}
-      <section className="rounded-[2.5rem] pastel-card overflow-hidden relative">
+      <section ref={heroSectionRef} className="rounded-[2.5rem] pastel-card overflow-hidden relative">
+        <HeroAtmosphere heroRef={heroSectionRef} />
         <div className="p-6 sm:p-10 lg:p-14 grid lg:grid-cols-12 gap-10 items-center relative z-10">
           <motion.div
             initial={{ opacity: 0, x: -24 }}
@@ -235,7 +237,7 @@ export default function OverviewPage() {
           </motion.div>
         </div>
 
-        <MeadowBackdrop />
+        <MeadowBackdrop heroRef={heroSectionRef} />
       </section>
 
       {/* Staggered Experiment Overview Numbers */}
