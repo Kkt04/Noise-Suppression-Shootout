@@ -149,8 +149,35 @@ export default function OverviewPage() {
           transition={{ duration: 0.6, delay: 0.1 }}
           className="lg:col-span-6 flex justify-center"
         >
-          <div className="relative rounded-[2rem] bg-gradient-to-b from-[#fdfcf7]/80 to-[#ede9dc]/40 p-6 sm:p-8 shadow-sm border border-[#8da38e]/20">
-            <AudioOrb size={320} />
+          <div className="relative rounded-[2.5rem] bg-gradient-to-b from-[#fdfcf7]/90 via-[#f7f4eb]/70 to-[#ede9dc]/50 p-6 sm:p-10 shadow-sm border border-[#8da38e]/20">
+            {/* Floating glassmorphic data pills inspired by botanical 3D hero */}
+            {data && (
+              <>
+                <motion.div
+                  animate={{ y: [0, -6, 0] }}
+                  transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
+                  className="hidden sm:flex items-center gap-2 absolute -left-4 top-10 z-20 px-3.5 py-2 rounded-2xl bg-[#fdfcf7]/90 backdrop-blur-md border border-[#8da38e]/25 shadow-sm text-xs"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#c7e46d]" />
+                  <span className="font-mono-metric font-semibold text-[#1f3a2b]">
+                    {data.counts.clean_clips}
+                  </span>
+                  <span className="text-[#556259]">clean clips</span>
+                </motion.div>
+
+                <motion.div
+                  animate={{ y: [0, 6, 0] }}
+                  transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
+                  className="hidden sm:flex items-center gap-2 absolute -right-4 bottom-16 z-20 px-3.5 py-2 rounded-2xl bg-[#1f3a2b]/95 backdrop-blur-md text-[#f7f4eb] shadow-md text-xs"
+                >
+                  <span className="font-mono-metric font-semibold text-[#c7e46d]">
+                    {data.counts.metric_rows.toLocaleString()}
+                  </span>
+                  <span className="text-[#cddbc9]">metric rows</span>
+                </motion.div>
+              </>
+            )}
+            <AudioOrb size={330} />
           </div>
         </motion.div>
       </section>

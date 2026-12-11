@@ -46,7 +46,14 @@ src/*.py (Python Pipeline) ──▶ data/ & outputs/ & results/*.csv + findings
                                  • Findings Report
 ```
 
-*(The legacy Streamlit app remains preserved at `app/streamlit_app.py`.)*
+*(The interactive dashboard is built with **Next.js / React + TypeScript + Tailwind CSS + Three.js + Recharts**, served alongside `api/server.py`.)*
+
+### Dashboard Pages
+1. **Overview (`/`):** Hero with an interactive 3D Audio Orb that reacts to audio playback, live experiment counters, a 4-step visual pipeline explanation, and honest method/metric status.
+2. **Results Explorer (`/results`):** Interactive filters (Method, SNR, Noise Category), WER vs SNR, Delta-WER heatmap, STOI & SI-SDR charts with 95% bootstrap confidence intervals, and CSV downloads.
+3. **Listen & Compare (`/compare`):** Side-by-side audio players for available methods, live waveforms, interactive FFT spectrograms, objective metrics, and word-level Whisper transcript diffs.
+4. **Blind Listening Test (`/blind-test`):** Randomized A/B listening experiment with hidden method names, artifact tags, preference win rates, and human-vs-STOI agreement saved to `results/listening_test.csv`.
+5. **Findings (`/findings`):** Renders `results/findings.md` with clear separation of tested methods, skipped methods, and unavailable/partial metrics.
 
 ---
 
@@ -132,6 +139,9 @@ python3 -m src.run_all --skip-prepare --asr-limit 10
 
 # 3. Full run including Whisper ASR on all 100 clips
 python3 -m src.run_all --skip-prepare
+
+# 4. Run pipeline + automatically launch the React dashboard
+./run_all.sh --skip-asr
 ```
 
 ### Run Individual Pipeline Stages
