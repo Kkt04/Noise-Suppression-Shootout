@@ -1,12 +1,186 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { AlertTriangle, CheckCircle2, Download, FileText, XCircle } from "lucide-react";
 import { RevealUp, StaggerGrid, StaggerItem } from "@/components/DesignSystem";
 import { PageSkeleton } from "@/components/PageSkeleton";
-import type { FindingsData } from "@/lib/types";
+import { useTheme } from "@/lib/themeContext";
+import { METHOD_COLORS, type FindingsData, type ResultsData } from "@/lib/types";
 
-function renderMarkdownBlocks(md: string) {
+function FindingsCharts({ results }: { results: ResultsData | null }) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+  const gridStroke = isDark ? "rgba(255,255,255,0.08)" : "rgba(24,22,34,0.08)";
+  const axisTick = { fontSize: 12, fill: isDark ? "#a69fb8" : "#5d586e" };
+  const tooltipStyle = {
+    backgroundColor: isDark ? "#181622" : "#fdfbf8",
+    border: isDark ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(24,22,34,0.12)",
+    borderRadius: "14px",
+    color: isDark ? "#f3f0fa" : "#181622",
+    fontSize: "12px",
+  };
+  const strokePrimary = isDark ? "#f3f0fa" : "#181622";
+
+  const { snrRows, methods } = useMemo(() => {
+    if (!results || results.summary.length === 0) {
+      return { snrRows: [], methods: [] as string[] };
+    }
+    const methodList = Array.from(new Set(results.summary.map((s) => s.method))).sort();
+    const snrs = Array.from(new Set(results.summary.map((s) => s.snr))).sort((a, b) => a - b);
+
+    const rows = snrs.map((snr) => {
+      const row: Record<string, string | number | null> = { snr: `${snr} dB` };
+      for (const m of methodList) {
+        const match = results.summary.find((s) => s.method === m && s.snr === snr);
+        if (match) {
+          row[`${m}_wer`] = match.wer !== null ? Number((match.wer * 100).toFixed(1)) : null;
+          row[`${m}_stoi`] = match.stoi !== null ? Number(match.stoi.toFixed(3)) : null;
+          row[`${m}_sisdr`] = match.sisdr !== null ? Number(match.sisdr.toFixed(2)) : null;
+        }
+      }
+      return row;
+    });
+
+    return { snrRows: rows, methods: methodList };
+  }, [results]);
+
+  if (!results || snrRows.length === 0) {
+    return (
+      <p className="text-xs text-[var(--text-muted)] my-3">
+        No summary data available to render charts.
+      </p>
+    );
+  }
+
+  const hasWer = snrRows.some((r) => methods.some((m) => r[`${m}_wer`] !== null && r[`${m}_wer`] !== undefined));
+
+  return (
+    <div className="my-5 space-y-6">
+      {hasWer && (
+        <div className="rounded-2xl bg-[var(--bg-input)] border border-[var(--hairline)] p-4 sm:p-5">
+          <h4 className="font-semibold text-sm text-[var(--text-primary)] mb-1">
+            Whisper WER vs SNR (%) — lower is better
+          </h4>
+          <p className="text-xs text-[var(--text-muted)] mb-3">
+            Mean Word Error Rate across {results.clean_wer_n} evaluated clips per method.
+          </p>
+          <div className="w-full h-[260px]">
+            <ResponsiveContainer width="100%" height={260}>
+              <LineChart data={snrRows}>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                <XAxis dataKey="snr" tick={axisTick} />
+                <YAxis unit="%" tick={axisTick} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Legend />
+                {results.clean_wer !== null && (
+                  <ReferenceLine
+                    y={Number((results.clean_wer * 100).toFixed(1))}
+                    stroke={strokePrimary}
+                    strokeDasharray="4 4"
+                    label={{
+                      value: `Clean (${(results.clean_wer * 100).toFixed(1)}%)`,
+                      fontSize: 11,
+                      fill: strokePrimary,
+                    }}
+                  />
+                )}
+                {methods.map((m) => (
+                  <Line
+                    key={m}
+                    type="monotone"
+                    dataKey={`${m}_wer`}
+                    name={m}
+                    stroke={METHOD_COLORS[m] || "#6b54b8"}
+                    strokeWidth={2.5}
+                    dot={{ r: 4 }}
+                    isAnimationActive={false}
+                  />
+                ))}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
+
+      <div className="grid lg:grid-cols-2 gap-5">
+        <div className="rounded-2xl bg-[var(--bg-input)] border border-[var(--hairline)] p-4 sm:p-5">
+          <h4 className="font-semibold text-sm text-[var(--text-primary)] mb-1">
+            STOI Intelligibility by SNR — higher is better
+          </h4>
+          <p className="text-xs text-[var(--text-muted)] mb-3">
+            Scale 0.0 to 1.0 across all 100 clips per SNR.
+          </p>
+          <div className="w-full h-[250px]">
+            <ResponsiveContainer width="100%" height={250}>
+              <BarChart data={snrRows}>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                <XAxis dataKey="snr" tick={axisTick} />
+                <YAxis domain={[0.5, 1]} tick={axisTick} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Legend />
+                {methods.map((m) => (
+                  <Bar
+                    key={m}
+                    dataKey={`${m}_stoi`}
+                    name={m}
+                    fill={METHOD_COLORS[m] || "#6b54b8"}
+                    radius={[6, 6, 0, 0]}
+                    isAnimationActive={false}
+                  />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-[var(--bg-input)] border border-[var(--hairline)] p-4 sm:p-5">
+          <h4 className="font-semibold text-sm text-[var(--text-primary)] mb-1">
+            SI-SDR Signal Fidelity (dB) by SNR — higher is better
+          </h4>
+          <p className="text-xs text-[var(--text-muted)] mb-3">
+            Mean waveform fidelity in decibels across all 100 clips per SNR.
+          </p>
+          <div className="w-full h-[250px]">
+            <ResponsiveContainer width="100%" height={250}>
+              <BarChart data={snrRows}>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                <XAxis dataKey="snr" tick={axisTick} />
+                <YAxis unit=" dB" tick={axisTick} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Legend />
+                {methods.map((m) => (
+                  <Bar
+                    key={m}
+                    dataKey={`${m}_sisdr`}
+                    name={m}
+                    fill={METHOD_COLORS[m] || "#6b54b8"}
+                    radius={[6, 6, 0, 0]}
+                    isAnimationActive={false}
+                  />
+                ))}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function renderMarkdownBlocks(md: string, results: ResultsData | null) {
   const lines = md.split("\n");
   const elements: React.ReactNode[] = [];
   let i = 0;
@@ -22,12 +196,20 @@ function renderMarkdownBlocks(md: string) {
       );
       i++;
     } else if (line.startsWith("## ")) {
+      const heading = line.slice(3).trim();
       elements.push(
         <h3 key={i} className="font-serif-display text-2xl text-[var(--accent)] mt-8 mb-3 pt-4 border-t border-[var(--hairline)]">
-          {line.slice(3)}
+          {heading}
         </h3>
       );
       i++;
+      if (heading === "Charts") {
+        // Consume image markdown lines and render live interactive charts from summary.csv
+        while (i < lines.length && (lines[i].startsWith("![") || lines[i].trim() === "")) {
+          i++;
+        }
+        elements.push(<FindingsCharts key={`charts-${i}`} results={results} />);
+      }
     } else if (line.startsWith("### ")) {
       elements.push(
         <h4 key={i} className="font-semibold text-base text-[var(--text-primary)] mt-5 mb-2">
@@ -137,13 +319,17 @@ const METHODOLOGY_CARDS = [
 
 export default function FindingsPage() {
   const [data, setData] = useState<FindingsData | null>(null);
+  const [results, setResults] = useState<ResultsData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/findings")
-      .then((r) => r.json())
-      .then((d) => {
-        setData(d);
+    Promise.all([
+      fetch("/api/findings").then((r) => (r.ok ? r.json() : null)),
+      fetch("/api/results").then((r) => (r.ok ? r.json() : null)),
+    ])
+      .then(([fData, rData]) => {
+        setData(fData);
+        setResults(rData);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -252,7 +438,7 @@ export default function FindingsPage() {
             <FileText className="w-3.5 h-3.5 text-[var(--accent)]" />
             <span>results/findings.md</span>
           </div>
-          {renderMarkdownBlocks(data.markdown)}
+          {renderMarkdownBlocks(data.markdown, results)}
         </article>
       </RevealUp>
     </div>

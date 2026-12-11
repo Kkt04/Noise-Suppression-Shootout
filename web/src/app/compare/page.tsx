@@ -1,16 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pause, Play, Shuffle, Volume2 } from "lucide-react";
+import { motion } from "framer-motion";
+import { AlertCircle, Pause, Play, Shuffle } from "lucide-react";
 import { AsciiVoiceOrb, createAudioLevel } from "@/components/ui/ascii-voice-orb";
 import { AudioVisualizer } from "@/components/AudioVisualizer";
-import {
-  RevealFromLeft,
-  RevealFromRight,
-  RevealUp,
-  StaggerGrid,
-  StaggerItem,
-} from "@/components/DesignSystem";
+import { RevealFromLeft, RevealFromRight, RevealUp } from "@/components/DesignSystem";
 import { MetricInfoBadge } from "@/components/TooltipGlossary";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import type { ClipDetailData, ClipItem } from "@/lib/types";
@@ -20,7 +15,9 @@ export default function ListenComparePage() {
   const [selectedClip, setSelectedClip] = useState<string>("");
   const [selectedSnr, setSelectedSnr] = useState<number>(0);
   const [detail, setDetail] = useState<ClipDetailData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loadingClips, setLoadingClips] = useState(true);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
   const [playingUrl, setPlayingUrl] = useState<string | null>(null);
 
   const audioRefs = useRef<Record<string, HTMLAudioElement | null>>({});
@@ -70,7 +67,10 @@ export default function ListenComparePage() {
 
   useEffect(() => {
     fetch("/api/clips")
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then((d) => {
         const list: ClipItem[] = d.clips || [];
         setClips(list);
@@ -78,18 +78,49 @@ export default function ListenComparePage() {
           setSelectedClip(list[0].clip);
           setSelectedSnr(list[0].snrs[0] ?? 0);
         }
-        setLoading(false);
+        setLoadingClips(false);
       })
-      .catch(() => setLoading(false));
+      .catch(() => setLoadingClips(false));
   }, []);
 
   useEffect(() => {
     if (!selectedClip) return;
-    fetch(`/api/clip-detail?clip=${encodeURIComponent(selectedClip)}&snr=${selectedSnr}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then(setDetail)
-      .catch(() => setDetail(null));
+    const controller = new AbortController();
+    setLoadingDetail(true);
+    setDetailError(null);
+    setDetail(null);
+
+    fetch(
+      `/api/clip-detail?clip=${encodeURIComponent(selectedClip)}&snr=${selectedSnr}`,
+      { signal: controller.signal }
+    )
+      .then(async (r) => {
+        if (!r.ok) {
+          const err = await r.json().catch(() => ({}));
+          throw new Error(err.error || `Failed to load clip (${r.status})`);
+        }
+        return r.json();
+      })
+      .then((d: ClipDetailData) => {
+        setDetail(d);
+        setLoadingDetail(false);
+      })
+      .catch((err) => {
+        if (err.name === "AbortError") return;
+        setDetailError(err.message || "Could not load recording details.");
+        setLoadingDetail(false);
+      });
+
+    return () => controller.abort();
   }, [selectedClip, selectedSnr]);
+
+  const handleClipChange = (nextClip: string) => {
+    setSelectedClip(nextClip);
+    const meta = clips.find((c) => c.clip === nextClip);
+    if (meta && meta.snrs.length > 0 && !meta.snrs.includes(selectedSnr)) {
+      setSelectedSnr(meta.snrs[0]);
+    }
+  };
 
   const pickRandom = () => {
     if (clips.length === 0) return;
@@ -100,7 +131,7 @@ export default function ListenComparePage() {
 
   const currentClipMeta = clips.find((c) => c.clip === selectedClip);
 
-  if (loading) {
+  if (loadingClips) {
     return <PageSkeleton />;
   }
 
@@ -116,20 +147,13 @@ export default function ListenComparePage() {
             Pick any speech recording and noise level below, then press <strong className="text-[var(--text-primary)]">Play</strong> on each card to hear clean speech, noisy input, and each denoiser side by side.
           </p>
         </RevealFromLeft>
-        <RevealFromRight className="flex items-center gap-4 shrink-0">
+        <RevealFromRight className="flex items-center justify-center shrink-0">
           <AsciiVoiceOrb
             size={165}
             preset="lilac"
             getAudioLevel={getOrbLevel}
             isPlaying={Boolean(playingUrl)}
           />
-          <div className="text-xs text-[var(--text-muted)] max-w-[155px]">
-            <div className="flex items-center gap-1.5 font-semibold text-[var(--accent)] mb-0.5">
-              <Volume2 className="w-3.5 h-3.5" />
-              <span>ASCII Voice Orb</span>
-            </div>
-            Reacts to real audio amplitude from any player below.
-          </div>
         </RevealFromRight>
       </div>
 
@@ -137,7 +161,7 @@ export default function ListenComparePage() {
         <div className="rounded-3xl pastel-card p-5 grid md:grid-cols-12 gap-4 items-end">
           <div className="md:col-span-6">
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-semibold text-[var(--accent)]">
+              <label htmlFor="clip-selector" className="text-xs font-semibold text-[var(--accent)]">
                 1. Pick a Speech Recording ({clips.length} clips · ★ has Whisper transcript)
               </label>
               <button
@@ -149,8 +173,9 @@ export default function ListenComparePage() {
               </button>
             </div>
             <select
+              id="clip-selector"
               value={selectedClip}
-              onChange={(e) => setSelectedClip(e.target.value)}
+              onChange={(e) => handleClipChange(e.target.value)}
               className="w-full rounded-2xl bg-[var(--bg-input)] border border-[var(--hairline)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
             >
               {clips.map((c) => (
@@ -169,6 +194,7 @@ export default function ListenComparePage() {
             <div className="flex flex-wrap gap-1.5">
               {(currentClipMeta?.snrs || [0, 5, 10, 20]).map((s) => (
                 <button
+                  type="button"
                   key={s}
                   onClick={() => setSelectedSnr(s)}
                   className={`px-3.5 py-2 rounded-xl font-mono-metric text-xs font-semibold transition-colors ${
@@ -185,31 +211,66 @@ export default function ListenComparePage() {
 
           <div className="md:col-span-2 text-xs text-[var(--text-muted)]">
             <span className="block font-semibold text-[var(--text-primary)]">3. Compare Cards</span>
-            <span className="font-mono-metric text-[11px]">{detail?.noise_file || "—"}</span>
+            <span className="font-mono-metric text-[11px] break-all">
+              {loadingDetail ? "Loading..." : detail?.noise_file || "—"}
+            </span>
           </div>
         </div>
       </RevealUp>
 
-      {detail && (
-        <RevealUp>
+      {/* Loading State for Clip Switch */}
+      {loadingDetail && (
+        <div className="space-y-6 animate-pulse" aria-busy="true">
+          <div className="rounded-3xl bg-[var(--bg-subtle)] border border-[var(--accent)]/20 p-5 h-20" />
+          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-5">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="rounded-3xl pastel-card p-5 h-80 space-y-3">
+                <div className="h-5 w-32 rounded-lg bg-[var(--bg-subtle)]" />
+                <div className="h-9 w-full rounded-xl bg-[var(--bg-subtle)]" />
+                <div className="h-36 w-full rounded-xl bg-[var(--bg-subtle)] opacity-60" />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Error State */}
+      {!loadingDetail && detailError && (
+        <div className="rounded-3xl pastel-card p-8 flex items-center gap-3 text-sm text-[var(--blush-text)]">
+          <AlertCircle className="w-5 h-5 shrink-0" />
+          <div>
+            <p className="font-semibold">Unable to load recording {selectedClip}</p>
+            <p className="text-xs text-[var(--text-muted)] mt-0.5">{detailError}. Please pick another recording above.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Loaded Recording Details */}
+      {!loadingDetail && detail && (
+        <motion.div
+          key={`${detail.clip}-${detail.snr}`}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24 }}
+          className="space-y-6"
+        >
           <div className="rounded-3xl bg-[var(--bg-subtle)] border border-[var(--accent)]/25 p-5">
             <span className="text-[11px] uppercase tracking-wider text-[var(--accent)] font-semibold">
               Ground-Truth Human Transcript (What Was Actually Spoken)
             </span>
-            <p className="mt-1 text-base font-medium leading-relaxed text-[var(--text-primary)]">
-              {detail.transcript}
+            <p className="mt-1 text-base font-medium leading-relaxed text-[var(--text-primary)] break-words">
+              {detail.transcript || "Not available"}
             </p>
           </div>
-        </RevealUp>
-      )}
 
-      {detail && (
-        <StaggerGrid className="grid md:grid-cols-2 xl:grid-cols-4 gap-5">
-          {detail.methods.map((m) => {
-            const playingThis = playingUrl === m.audio_url;
-            return (
-              <StaggerItem key={m.audio_url}>
-                <div className="rounded-3xl pastel-card p-5 h-full flex flex-col justify-between gap-4">
+          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-5">
+            {detail.methods.map((m) => {
+              const playingThis = playingUrl === m.audio_url;
+              return (
+                <div
+                  key={m.audio_url}
+                  className="rounded-3xl pastel-card p-5 h-full flex flex-col justify-between gap-4"
+                >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
@@ -248,14 +309,16 @@ export default function ListenComparePage() {
                   </div>
 
                   <div className="pt-3 border-t border-[var(--hairline)] space-y-2.5 text-xs">
-                    {m.metrics && (
+                    {m.method !== "clean" && (
                       <div className="grid grid-cols-2 gap-2">
                         <div className="rounded-2xl bg-[var(--bg-input)] border border-[var(--hairline)] p-2.5">
                           <span className="text-[var(--text-muted)] block">
                             STOI <MetricInfoBadge term="STOI" />
                           </span>
                           <span className="font-mono-metric font-semibold text-sm text-[var(--text-primary)]">
-                            {m.metrics.stoi !== null ? m.metrics.stoi.toFixed(3) : "n/a"}
+                            {m.metrics?.stoi !== null && m.metrics?.stoi !== undefined
+                              ? m.metrics.stoi.toFixed(3)
+                              : "Not available"}
                           </span>
                         </div>
                         <div className="rounded-2xl bg-[var(--bg-input)] border border-[var(--hairline)] p-2.5">
@@ -263,7 +326,9 @@ export default function ListenComparePage() {
                             SI-SDR <MetricInfoBadge term="SI-SDR" />
                           </span>
                           <span className="font-mono-metric font-semibold text-sm text-[var(--text-primary)]">
-                            {m.metrics.sisdr !== null ? `${m.metrics.sisdr.toFixed(1)} dB` : "n/a"}
+                            {m.metrics?.sisdr !== null && m.metrics?.sisdr !== undefined
+                              ? `${m.metrics.sisdr.toFixed(1)} dB`
+                              : "Not available"}
                           </span>
                         </div>
                       </div>
@@ -271,13 +336,13 @@ export default function ListenComparePage() {
 
                     {m.asr ? (
                       <div className="rounded-2xl bg-[var(--bg-input)] border border-[var(--hairline)] p-3 space-y-1.5">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-[var(--accent)]">Whisper Transcript</span>
                           <span className="font-mono-metric px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--accent)] font-semibold">
                             WER {m.asr.wer !== null ? `${(m.asr.wer * 100).toFixed(1)}%` : "n/a"}
                           </span>
                         </div>
-                        <p className="leading-relaxed text-[var(--text-primary)]">
+                        <p className="leading-relaxed text-[var(--text-primary)] break-words">
                           {m.asr.diff.map((tok, i) =>
                             tok.type === "equal" ? (
                               <span key={i}>{tok.text} </span>
@@ -295,15 +360,15 @@ export default function ListenComparePage() {
                       </div>
                     ) : (
                       <p className="text-[11px] text-[var(--text-muted)] italic">
-                        Whisper ASR not yet run for this clip.
+                        Whisper transcript: Not available for this clip.
                       </p>
                     )}
                   </div>
                 </div>
-              </StaggerItem>
-            );
-          })}
-        </StaggerGrid>
+              );
+            })}
+          </div>
+        </motion.div>
       )}
     </div>
   );
