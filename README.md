@@ -41,7 +41,7 @@ src/*.py (Python Pipeline) ──▶ data/ & outputs/ & results/*.csv + findings
                        • Methodology & Findings (/findings) — Setup + Live Charts + Report
 ```
 
-*(Built with **Next.js 15 / React 19 + TypeScript + Tailwind CSS + Framer Motion + Three.js + Recharts**, with **Light / Midnight-Lavender Dark Mode** and smooth client-side route transitions. An optional standalone Python API is also available at `api/server.py`.)*
+*(The Next.js dashboard in `web/` is strictly a **viewer** of the generated CSVs and audio files; all audio mixing, denoising, metric scoring, Whisper ASR evaluation, and statistical analysis live in `src/`.)*
 
 ### Dashboard Pages
 1. **Overview (`/`):** Flower-meadow hero with an interactive 3D Audio Orb, live experiment counters, a smooth 4-step pipeline explanation, and honest method/metric status.
@@ -54,9 +54,42 @@ src/*.py (Python Pipeline) ──▶ data/ & outputs/ & results/*.csv + findings
 
 ## Current Project Status
 
-See [`PROJECT_STATUS.md`](PROJECT_STATUS.md) for the full audit:
-- **Completed:** 100 clean clips, 2,000 noise WAVs, 400 noisy mixtures, `noisereduce` (400 WAVs), `spectral_subtraction` (400 WAVs), 1,200 quality metric rows (`STOI`, `SI-SDR`), 130 Whisper ASR rows (10 clips evaluated), `summary.csv`, `stats.csv`, charts, and `results/findings.md`.
-- **Skipped / Incomplete:** `rnnoise` and `deepfilternet` (missing optional packages), `pesq` (missing package), and the remaining 90 Whisper clips (blocked by local SSL certificate error during model download).
+See [`PROJECT_STATUS.md`](PROJECT_STATUS.md) for the full breakdown:
+- **Evaluated & Committed (`results/`):**
+  - **100** clean LibriSpeech clips × **4** SNRs (`0, 5, 10, 20 dB`) = **400** noisy mixtures.
+  - **Methods run:** `noisy` (baseline), `noisereduce`, `spectral_subtraction`, `rnnoise` (`pyrnnoise`).
+  - **Metrics (`results/metrics.csv`):** **1,600** rows with **STOI**, **SI-SDR**, and **PESQ** (`pesq 0.0.4`).
+  - **Whisper ASR (`results/asr.csv`):** **1,700** rows (100 `clean` + 400 × 4 methods; `whisper base`).
+  - **Error analysis (`src/analysis.py`):** `results/worst_cases.csv` (20), `results/by_category.csv`, `results/error_types.csv` (16), `results/confused_words.csv` (60), `results/artifact_catalogue.md`, and `results/samples/`.
+  - **Human listening test:** 1 response recorded in `results/listening_test.csv` from 1 rater.
+- **Skipped & Why:**
+  - `deepfilternet`: `pip install deepfilternet` failed during build metadata generation because `Cargo` (Rust toolchain) is not installed on this machine.
+  - Raw datasets (`data/clean/`, `data/noise/`, `data/noisy/`) and full denoised audio (`outputs/`) are **git-ignored** to keep the repository lightweight.
+
+---
+
+## Key Findings (From `results/findings.md`, n = 100 clips per cell)
+
+- **Clean-speech Whisper WER:** **9.6%** (`n = 100`).
+- **Hypothesis Verdict (Supported):** Denoising **significantly increased** Whisper WER relative to the unprocessed `noisy` baseline in **9 of 12** `(method, SNR)` pairs (95% bootstrap CI of paired difference strictly above 0):
+  - `noisereduce` hurt WER at every SNR: **+12.7 pts** `[+8.7, +16.7]` at 0 dB (`p < 0.001`), **+8.5 pts** `[+5.3, +11.9]` at 5 dB (`p < 0.001`), **+7.5 pts** `[+5.1, +10.1]` at 10 dB (`p < 0.001`), and **+4.5 pts** `[+2.5, +6.8]` at 20 dB (`p < 0.001`).
+  - `rnnoise` hurt WER at every SNR: **+5.9 pts** `[+1.5, +10.1]` at 0 dB (`p < 0.001`), **+4.8 pts** `[+1.8, +7.8]` at 5 dB (`p = 0.001`), **+5.5 pts** `[+2.7, +8.4]` at 10 dB (`p < 0.001`), and **+2.1 pts** `[+0.9, +3.5]` at 20 dB (`p = 0.003`).
+  - `spectral_subtraction` hurt WER at 0 dB (**+7.9 pts** `[+1.2, +17.6]`, `p = 0.007`), and showed **no significant change** at 5 dB (`+0.9 pts [-1.1, +2.9]`, `p = 0.126`), 10 dB (`+0.7 pts [-0.4, +2.0]`, `p = 0.231`), or 20 dB (`-0.2 pts [-0.9, +0.5]`, `p = 0.689`).
+- **PESQ vs WER Paradox:** `rnnoise` achieved the highest PESQ at 0, 5, and 10 dB (`1.506`, `1.704`, `1.963` vs `noisy` `1.196`, `1.352`, `1.595`), yet worsened Whisper WER (`31.4%`, `21.1%`, `17.9%` vs `noisy` `25.5%`, `16.4%`, `12.4%`) and scored lower STOI (`0.600`–`0.651`).
+- **Objective Metrics vs ASR Agreement:** Spearman correlation between `delta_stoi` and `delta_wer` across all denoised clips is weak (**rho = -0.130**, `p = 6.56e-06`, `n = 1200`).
+
+## Limitations
+
+- **Sample size:** 100 utterances per `(method, SNR)` cell; individual category/clip extremes can have wide intervals.
+- **Synthetic noise mixing:** ESC-50 clips (short, looped if needed) are mixed additively; real-world reverberation and microphone coloration differ. Because `esc50.csv` was absent in `data/noise/meta/`, all noise files were grouped under `"noise"`.
+- **Single ASR model:** Only Whisper `base` (`openai-whisper`) was evaluated; larger or fine-tuned ASR models may behave differently.
+- **Objective metrics are proxies:** STOI, SI-SDR, and PESQ do not fully predict either human preference or ASR accuracy.
+
+## Dataset Licences
+
+Raw datasets are not committed to this repository; download them yourself and check their terms:
+- **LibriSpeech (`test-clean`):** [OpenSLR 12](https://www.openslr.org/12) — **CC BY 4.0**
+- **ESC-50:** [karolpiczak/ESC-50](https://github.com/karolpiczak/ESC-50) — **CC BY-NC 3.0**
 
 ---
 

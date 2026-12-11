@@ -1,0 +1,17 @@
+method,snr,substitutions,deletions,insertions,hits
+noisereduce,0,414,84,58,1053
+noisereduce,5,264,44,44,1243
+noisereduce,10,192,35,39,1324
+noisereduce,20,148,34,19,1369
+noisy,0,230,57,52,1264
+noisy,5,162,36,28,1353
+noisy,10,111,28,24,1412
+noisy,20,96,24,14,1431
+rnnoise,0,309,67,54,1175
+rnnoise,5,207,47,26,1297
+rnnoise,10,172,35,21,1344
+rnnoise,20,116,34,14,1401
+spectral_subtraction,0,284,63,105,1204
+spectral_subtraction,5,168,40,24,1343
+spectral_subtraction,10,129,27,21,1395
+spectral_subtraction,20,96,25,12,1430

@@ -5,6 +5,7 @@ import argparse
 
 import pandas as pd
 
+from .analysis import build_paired_df, compute_spearman
 from .utils import Paths, get_logger, load_config
 
 log = get_logger("report")
@@ -65,6 +66,8 @@ def main(cfg: dict) -> str:
         L += ["## Whisper WER", "", "_ASR was not run, so no WER results exist._", ""]
     L += ["## STOI - higher is better", "", metric_table(summ, "stoi", 1, 3), "",
           "## SI-SDR (dB) - higher is better", "", metric_table(summ, "sisdr", 1, 2), ""]
+    if "pesq" in summ.columns and not summ["pesq"].isna().all():
+        L += ["## PESQ - higher is better", "", metric_table(summ, "pesq", 1, 3), ""]
 
     if has_wer and len(stats):
         L += ["## Does denoising help ASR? (paired difference in WER vs `noisy`, percentage points)", "",
@@ -100,6 +103,50 @@ def main(cfg: dict) -> str:
         L.append(f"- {s} dB: `{sub.iloc[0]['method']}` ({sub.iloc[0]['stoi']:.3f})")
     L += ["", "## Charts", ""] + [f"![{n}](charts/{n}.png)" for n in
                                  ("wer_vs_snr", "delta_wer_heatmap", "stoi_bars", "sisdr_bars", "spectrograms")]
+
+    # M3 Error Analysis sections (derived from real CSVs)
+    paired = build_paired_df(paths)
+    if not paired.empty:
+        sp = compute_spearman(paired)
+        L += ["", "## Do objective metrics agree with ASR?", ""]
+        if sp["n"] >= 3 and not pd.isna(sp["rho"]):
+            L.append(
+                f"Spearman correlation between `delta_stoi` and `delta_wer` across all denoised clips: "
+                f"**rho = {sp['rho']:.3f}** (p = {sp['p_value']:.3g}, n = {sp['n']})."
+            )
+        else:
+            L.append(f"Insufficient paired data for Spearman correlation (n = {sp['n']}).")
+
+    err_p = paths.results / "error_types.csv"
+    if err_p.exists() and err_p.stat().st_size > 5:
+        edf = pd.read_csv(err_p)
+        L += ["", "## ASR Error Types (substitutions / deletions / insertions)", "", md_table(edf), ""]
+
+    worst_p = paths.results / "worst_cases.csv"
+    if worst_p.exists() and worst_p.stat().st_size > 5:
+        wdf = pd.read_csv(worst_p).head(5)
+        cols = [c for c in ["clip", "method", "snr", "noisy_wer", "denoised_wer", "delta_wer", "delta_stoi"] if c in wdf.columns]
+        L += ["", "## Top 5 Worst WER Regressions (see `results/worst_cases.csv` & `results/artifact_catalogue.md`)", "",
+              md_table(wdf[cols].round(3)), ""]
+
+    # M4 Human Listening Test status
+    L += ["", "## Human Listening Test", ""]
+    if paths.listening_csv.exists() and paths.listening_csv.stat().st_size > 5:
+        lt = pd.read_csv(paths.listening_csv)
+        if lt.empty:
+            L.append("_The human listening test has not been run yet (0 responses)._")
+        else:
+            wins = {}
+            for r in lt.itertuples():
+                for lab, m in (("A", r.method_A), ("B", r.method_B)):
+                    w = wins.setdefault(m, [0.0, 0])
+                    w[1] += 1
+                    w[0] += 1.0 if r.preference == lab else (0.5 if r.preference == "tie" else 0.0)
+            wr = pd.DataFrame([dict(method=m, win_rate=round(v[0] / v[1], 3), appearances=v[1]) for m, v in wins.items()])
+            L += [f"Responses recorded: **{len(lt)}** from **{lt['rater'].nunique()}** rater(s).", "", md_table(wr), ""]
+    else:
+        L.append("_The human listening test has not been run yet (no `listening_test.csv`)._")
+
     L += ["", "## Limitations", "",
           f"- Small sample (up to {n_clips} utterances per cell); CIs are wide for small n.",
           "- Noise is synthetically mixed from ESC-50 clips (looped if short); real call-centre audio differs.",

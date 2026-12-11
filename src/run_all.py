@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import argparse
 
-from . import aggregate, asr_eval, metrics, mix_noise, prepare_data, report, run_denoisers
+from . import aggregate, analysis, asr_eval, metrics, mix_noise, prepare_data, report, run_denoisers
 from .utils import get_logger, load_config
 
 log = get_logger("run_all")
@@ -24,5 +24,6 @@ if __name__ == "__main__":
     if not a.skip_asr:
         asr_eval.main(cfg, a.asr_limit)
     aggregate.main(cfg)
+    analysis.main(cfg)
     report.main(cfg)
     log.info("Done. Open the app: streamlit run app/streamlit_app.py")
