@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { CheckCircle2, Download, EyeOff, Pause, Play, Shuffle } from "lucide-react";
 import { AudioOrb } from "@/components/AudioOrb";
 import { RevealFromLeft, RevealFromRight, RevealUp } from "@/components/DesignSystem";
+import { PageSkeleton } from "@/components/PageSkeleton";
 import { useSharedAudio } from "@/lib/audioContext";
 import { useTheme } from "@/lib/themeContext";
 import type { ClipItem, ListeningSummary } from "@/lib/types";
@@ -154,7 +155,7 @@ export default function BlindTestPage() {
   };
 
   if (loading) {
-    return <div className="py-20 text-center text-sm text-[var(--text-muted)]">Loading listening test...</div>;
+    return <PageSkeleton />;
   }
 
   return (

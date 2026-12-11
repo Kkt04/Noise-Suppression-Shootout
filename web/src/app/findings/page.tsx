@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Download, FileText, XCircle } from "lucide-react";
 import { RevealUp, StaggerGrid, StaggerItem } from "@/components/DesignSystem";
+import { PageSkeleton } from "@/components/PageSkeleton";
 import type { FindingsData } from "@/lib/types";
 
 function renderMarkdownBlocks(md: string) {
@@ -149,7 +150,7 @@ export default function FindingsPage() {
   }, []);
 
   if (loading) {
-    return <div className="py-20 text-center text-sm text-[var(--text-muted)]">Loading methodology & findings...</div>;
+    return <PageSkeleton />;
   }
 
   if (!data || !data.exists) {

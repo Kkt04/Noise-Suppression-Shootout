@@ -12,6 +12,7 @@ import {
   StaggerItem,
 } from "@/components/DesignSystem";
 import { MetricInfoBadge } from "@/components/TooltipGlossary";
+import { PageSkeleton } from "@/components/PageSkeleton";
 import { useSharedAudio } from "@/lib/audioContext";
 import type { ClipDetailData, ClipItem } from "@/lib/types";
 
@@ -56,7 +57,7 @@ export default function ListenComparePage() {
   const currentClipMeta = clips.find((c) => c.clip === selectedClip);
 
   if (loading) {
-    return <div className="py-20 text-center text-sm text-[var(--text-muted)]">Loading audio clips...</div>;
+    return <PageSkeleton />;
   }
 
   return (

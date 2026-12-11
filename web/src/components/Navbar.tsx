@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { BookOpen, Moon, Pause, Sun, Volume2 } from "lucide-react";
 import { useSharedAudio } from "@/lib/audioContext";
 import { useTheme } from "@/lib/themeContext";
@@ -22,6 +22,7 @@ export function Navbar() {
   const { isPlaying, activeLabel, stop } = useSharedAudio();
   const { theme, toggleTheme } = useTheme();
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const reduced = useReducedMotion();
 
   return (
     <>
@@ -34,20 +35,34 @@ export function Navbar() {
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1 bg-[var(--bg-subtle)] border border-[var(--hairline)] p-1 rounded-full">
+          <nav
+            aria-label="Main navigation"
+            className="hidden md:flex items-center gap-1 bg-[var(--bg-subtle)] border border-[var(--hairline)] p-1 rounded-full relative"
+          >
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${
+                  className={`relative px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors duration-200 ${
                     active
-                      ? "bg-[var(--text-primary)] text-[var(--bg-page)] shadow-sm"
-                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      ? "text-[var(--bg-page)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]/50"
                   }`}
                 >
-                  {item.label}
+                  {active && (
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      transition={
+                        reduced
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 380, damping: 32 }
+                      }
+                      className="absolute inset-0 rounded-full bg-[var(--text-primary)] shadow-sm -z-0"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
                 </Link>
               );
             })}
@@ -114,7 +129,7 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+                className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
                   active
                     ? "bg-[var(--text-primary)] text-[var(--bg-page)]"
                     : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"

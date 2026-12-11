@@ -3,6 +3,7 @@ import "./globals.css";
 import { SharedAudioProvider } from "@/lib/audioContext";
 import { ThemeProvider } from "@/lib/themeContext";
 import { Navbar } from "@/components/Navbar";
+import { PageTransition } from "@/components/PageTransition";
 
 export const metadata: Metadata = {
   title: "Noise Suppression Shootout — Audio Intelligence Research Lab",
@@ -23,7 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <SharedAudioProvider>
             <Navbar />
             <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 overflow-x-clip">
-              {children}
+              <PageTransition>{children}</PageTransition>
             </main>
             <footer className="border-t border-[var(--hairline)] py-7 text-center text-xs text-[var(--text-muted)]">
               Noise Suppression Shootout — Open-source evaluation & benchmarking lab (no models trained). Sourced directly from local experiment CSVs.
