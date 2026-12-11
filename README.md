@@ -27,33 +27,28 @@ Noise Suppression Shootout is an open-source **evaluation and benchmarking study
 
 ## Architecture Overview
 
-The project separates the **Python evaluation pipeline** from the **Interactive Research Lab UI**, using your local CSVs and audio files as the single source of truth (no database required):
+The project pairs the **Python evaluation pipeline (`src/*.py`)** with a **standalone Next.js / React Research Lab (`web/`)** that reads your local CSVs, Markdown report, and audio files directly via built-in Next.js API Route Handlers (`web/src/app/api/*`, no database or separate API server required):
 
 ```text
 src/*.py (Python Pipeline) ──▶ data/ & outputs/ & results/*.csv + findings.md
                                               │
                                               ▼
-                                 api/server.py (Port 8000)
-                                 Serves CSVs, audio streams,
-                                 and saves listening_test.csv
-                                              │
-                                              ▼
-                                 web/ Next.js App (Port 3000)
-                                 • Overview + 3D Reactive Audio Orb
-                                 • Results Explorer (Recharts + CI)
-                                 • Listen & Compare (Waveforms + Spectrograms)
-                                 • Blind Listening Test (A/B + Win Rates)
-                                 • Findings Report
+                       web/ Next.js App + Built-in API (Port 3000)
+                       • Overview (/) — Flower-Meadow Hero + 3D Audio Orb
+                       • Results Explorer (/results) — Recharts + 95% CI + Heatmap
+                       • Listen & Compare (/compare) — ASCII Voice Orb + Waveforms + Spectrograms
+                       • Blind Listening Test (/blind-test) — Randomized A/B + Win Rates
+                       • Methodology & Findings (/findings) — Setup + Live Charts + Report
 ```
 
-*(The interactive dashboard is built with **Next.js / React + TypeScript + Tailwind CSS + Three.js + Recharts**, served alongside `api/server.py`.)*
+*(Built with **Next.js 15 / React 19 + TypeScript + Tailwind CSS + Framer Motion + Three.js + Recharts**, with **Light / Midnight-Lavender Dark Mode** and smooth client-side route transitions. An optional standalone Python API is also available at `api/server.py`.)*
 
 ### Dashboard Pages
-1. **Overview (`/`):** Hero with an interactive 3D Audio Orb that reacts to audio playback, live experiment counters, a 4-step visual pipeline explanation, and honest method/metric status.
-2. **Results Explorer (`/results`):** Interactive filters (Method, SNR, Noise Category), WER vs SNR, Delta-WER heatmap, STOI & SI-SDR charts with 95% bootstrap confidence intervals, and CSV downloads.
-3. **Listen & Compare (`/compare`):** Side-by-side audio players for available methods, live waveforms, interactive FFT spectrograms, objective metrics, and word-level Whisper transcript diffs.
+1. **Overview (`/`):** Flower-meadow hero with an interactive 3D Audio Orb, live experiment counters, a smooth 4-step pipeline explanation, and honest method/metric status.
+2. **Results Explorer (`/results`):** Interactive filters (Method, SNR, Noise Category), WER vs SNR, Delta-WER heatmap, STOI & SI-SDR charts with 95% bootstrap confidence intervals, comparison tables, and CSV downloads.
+3. **Listen & Compare (`/compare`):** Side-by-side audio players for available methods, reactive ASCII Voice Orb, live waveforms, interactive FFT spectrograms, objective metrics, and word-level Whisper transcript diffs.
 4. **Blind Listening Test (`/blind-test`):** Randomized A/B listening experiment with hidden method names, artifact tags, preference win rates, and human-vs-STOI agreement saved to `results/listening_test.csv`.
-5. **Findings (`/findings`):** Renders `results/findings.md` with clear separation of tested methods, skipped methods, and unavailable/partial metrics.
+5. **Methodology & Findings (`/findings`):** Dataset, noise conditions, methods, evaluation metrics, live summary charts, tested/skipped status cards, and the rendered `results/findings.md` report.
 
 ---
 
@@ -109,13 +104,7 @@ chmod +x run_dashboard.sh
 ```
 Then open **[http://localhost:3000](http://localhost:3000)** in your browser.
 
-### Option B: Two Terminals (Development Mode)
-**Terminal 1 — Start the Python API:**
-```bash
-python3 api/server.py --port 8000
-```
-
-**Terminal 2 — Start the Next.js Frontend:**
+### Option B: Development Mode
 ```bash
 cd web
 npm run dev
