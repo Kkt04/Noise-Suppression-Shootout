@@ -4,7 +4,9 @@ import React, { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CheckCircle2, Download, EyeOff, Pause, Play, Shuffle } from "lucide-react";
 import { AudioOrb } from "@/components/AudioOrb";
+import { RevealFromLeft, RevealFromRight, RevealUp } from "@/components/DesignSystem";
 import { useSharedAudio } from "@/lib/audioContext";
+import { useTheme } from "@/lib/themeContext";
 import type { ClipItem, ListeningSummary } from "@/lib/types";
 
 interface PairItem {
@@ -16,15 +18,8 @@ interface PairItem {
 
 const ARTIFACT_TAGS = ["musical noise", "thin voice", "word cut", "robotic sound", "other"];
 
-const TOOLTIP_STYLE = {
-  backgroundColor: "#fdfbf8",
-  border: "1px solid rgba(24,22,34,0.12)",
-  borderRadius: "14px",
-  color: "#181622",
-  fontSize: "12px",
-};
-
 export default function BlindTestPage() {
+  const { theme } = useTheme();
   const [tab, setTab] = useState<"test" | "results">("test");
   const [clips, setClips] = useState<ClipItem[]>([]);
   const [availMethods, setAvailMethods] = useState<string[]>([]);
@@ -47,6 +42,17 @@ export default function BlindTestPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const { activeUrl, isPlaying, playUrl, stop } = useSharedAudio();
+
+  const isDark = theme === "dark";
+  const gridStroke = isDark ? "rgba(255,255,255,0.08)" : "rgba(24,22,34,0.08)";
+  const axisTick = { fontSize: 12, fill: isDark ? "#a69fb8" : "#5d586e" };
+  const tooltipStyle = {
+    backgroundColor: isDark ? "#181622" : "#fdfbf8",
+    border: isDark ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(24,22,34,0.12)",
+    borderRadius: "14px",
+    color: isDark ? "#f3f0fa" : "#181622",
+    fontSize: "12px",
+  };
 
   const loadSummary = () => {
     fetch("/api/listening")
@@ -148,27 +154,27 @@ export default function BlindTestPage() {
   };
 
   if (loading) {
-    return <div className="py-20 text-center text-sm text-[#5d586e]">Loading listening test...</div>;
+    return <div className="py-20 text-center text-sm text-[var(--text-muted)]">Loading listening test...</div>;
   }
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <RevealUp className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6b54b8]">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
             Human Evaluation
           </span>
-          <h1 className="font-serif-display text-4xl text-[#181622]">Blind Listening Test</h1>
-          <p className="mt-1 text-sm text-[#5d586e]">
+          <h1 className="font-serif-display text-4xl text-[var(--text-primary)]">Blind Listening Test</h1>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
             Compare randomized A/B audio pairs without knowing which denoiser produced them.
           </p>
         </div>
 
-        <div className="inline-flex bg-[#efeafb] border border-[#181622]/[0.06] p-1 rounded-full self-start">
+        <div className="inline-flex bg-[var(--bg-subtle)] border border-[var(--hairline)] p-1 rounded-full self-start">
           <button
             onClick={() => setTab("test")}
             className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${
-              tab === "test" ? "bg-[#181622] text-[#faf7f2]" : "text-[#5d586e]"
+              tab === "test" ? "bg-[var(--text-primary)] text-[var(--bg-page)]" : "text-[var(--text-muted)]"
             }`}
           >
             Take the Test
@@ -179,121 +185,125 @@ export default function BlindTestPage() {
               setTab("results");
             }}
             className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${
-              tab === "results" ? "bg-[#181622] text-[#faf7f2]" : "text-[#5d586e]"
+              tab === "results" ? "bg-[var(--text-primary)] text-[var(--bg-page)]" : "text-[var(--text-muted)]"
             }`}
           >
             Results ({summary?.total_responses ?? 0})
           </button>
         </div>
-      </div>
+      </RevealUp>
 
       {tab === "test" ? (
         availMethods.length < 2 ? (
-          <div className="rounded-3xl pastel-card p-8 text-sm text-[#5d586e]">
+          <div className="rounded-3xl pastel-card p-8 text-sm text-[var(--text-muted)]">
             At least two audio methods are required for a blind A/B test.
           </div>
         ) : !started ? (
-          <div className="rounded-3xl pastel-card p-6 sm:p-8 max-w-xl space-y-5">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#6b54b8]">
-              <EyeOff className="w-4 h-4" />
-              <span>Method Names Hidden During Rating</span>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#5d586e] mb-1.5">Your Name (Rater)</label>
-              <input
-                type="text"
-                value={rater}
-                onChange={(e) => setRater(e.target.value)}
-                placeholder="e.g. Kalash"
-                className="w-full rounded-2xl bg-[#faf7f2] border border-[#181622]/12 px-4 py-2.5 text-sm text-[#181622] focus:outline-none focus:ring-2 focus:ring-[#6b54b8]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#5d586e] mb-1.5">
-                Number of A/B Pairs ({nPairs})
-              </label>
-              <input
-                type="range"
-                min={3}
-                max={20}
-                value={nPairs}
-                onChange={(e) => setNPairs(Number(e.target.value))}
-                className="w-full accent-[#6b54b8]"
-              />
-            </div>
-            <button
-              onClick={startSession}
-              disabled={!rater.trim()}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#181622] text-[#faf7f2] text-sm font-semibold disabled:opacity-40 hover:bg-[#2d293e] transition-colors"
-            >
-              <Shuffle className="w-4 h-4" />
-              <span>Start Blind Session</span>
-            </button>
-          </div>
-        ) : idx >= pairs.length ? (
-          <div className="rounded-3xl pastel-card p-8 space-y-6">
-            <div className="flex items-center gap-3 text-[#375a45]">
-              <CheckCircle2 className="w-7 h-7" />
+          <RevealFromLeft>
+            <div className="rounded-3xl pastel-card p-6 sm:p-8 max-w-xl space-y-5">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+                <EyeOff className="w-4 h-4" />
+                <span>Method Names Hidden During Rating</span>
+              </div>
               <div>
-                <h2 className="font-serif-display text-3xl text-[#181622]">Session Complete — Thank You!</h2>
-                <p className="text-sm text-[#5d586e]">
-                  Your {pairs.length} blind ratings have been saved. Here is the hidden method reveal:
-                </p>
+                <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">Your Name (Rater)</label>
+                <input
+                  type="text"
+                  value={rater}
+                  onChange={(e) => setRater(e.target.value)}
+                  placeholder="e.g. Kalash"
+                  className="w-full rounded-2xl bg-[var(--bg-input)] border border-[var(--hairline)] px-4 py-2.5 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">
+                  Number of A/B Pairs ({nPairs})
+                </label>
+                <input
+                  type="range"
+                  min={3}
+                  max={20}
+                  value={nPairs}
+                  onChange={(e) => setNPairs(Number(e.target.value))}
+                  className="w-full accent-[var(--accent)]"
+                />
+              </div>
+              <button
+                onClick={startSession}
+                disabled={!rater.trim()}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--text-primary)] text-[var(--bg-page)] text-sm font-semibold disabled:opacity-40 hover:opacity-90 transition-opacity"
+              >
+                <Shuffle className="w-4 h-4" />
+                <span>Start Blind Session</span>
+              </button>
+            </div>
+          </RevealFromLeft>
+        ) : idx >= pairs.length ? (
+          <RevealUp>
+            <div className="rounded-3xl pastel-card p-8 space-y-6">
+              <div className="flex items-center gap-3 text-[var(--sage-text)]">
+                <CheckCircle2 className="w-7 h-7" />
+                <div>
+                  <h2 className="font-serif-display text-3xl text-[var(--text-primary)]">Session Complete — Thank You!</h2>
+                  <p className="text-sm text-[var(--text-muted)]">
+                    Your {pairs.length} blind ratings have been saved. Here is the hidden method reveal:
+                  </p>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--hairline)] text-left text-[var(--text-muted)]">
+                      <th className="py-2 pr-4">Pair</th>
+                      <th className="py-2 pr-4">Clip</th>
+                      <th className="py-2 pr-4">SNR</th>
+                      <th className="py-2 pr-4">Sample A</th>
+                      <th className="py-2">Sample B</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pairs.map((p, i) => (
+                      <tr key={i} className="border-b border-[var(--hairline)]">
+                        <td className="py-2 pr-4 font-mono-metric text-[var(--text-muted)]">#{i + 1}</td>
+                        <td className="py-2 pr-4 font-mono-metric text-[var(--text-primary)]">{p.clip}</td>
+                        <td className="py-2 pr-4 font-mono-metric text-[var(--text-muted)]">{p.snr} dB</td>
+                        <td className="py-2 pr-4 font-semibold text-[var(--accent)]">{p.methodA}</td>
+                        <td className="py-2 font-semibold text-[var(--sage-text)]">{p.methodB}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setStarted(false)}
+                  className="px-5 py-2.5 rounded-full bg-[var(--text-primary)] text-[var(--bg-page)] text-xs font-semibold"
+                >
+                  Run Another Session
+                </button>
+                <button
+                  onClick={() => {
+                    loadSummary();
+                    setTab("results");
+                  }}
+                  className="px-5 py-2.5 rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] text-xs font-semibold"
+                >
+                  View Aggregate Results
+                </button>
               </div>
             </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="border-b border-[#181622]/10 text-left text-[#5d586e]">
-                    <th className="py-2 pr-4">Pair</th>
-                    <th className="py-2 pr-4">Clip</th>
-                    <th className="py-2 pr-4">SNR</th>
-                    <th className="py-2 pr-4">Sample A</th>
-                    <th className="py-2">Sample B</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pairs.map((p, i) => (
-                    <tr key={i} className="border-b border-[#181622]/[0.06]">
-                      <td className="py-2 pr-4 font-mono-metric text-[#5d586e]">#{i + 1}</td>
-                      <td className="py-2 pr-4 font-mono-metric text-[#181622]">{p.clip}</td>
-                      <td className="py-2 pr-4 font-mono-metric text-[#5d586e]">{p.snr} dB</td>
-                      <td className="py-2 pr-4 font-semibold text-[#6b54b8]">{p.methodA}</td>
-                      <td className="py-2 font-semibold text-[#375a45]">{p.methodB}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => setStarted(false)}
-                className="px-5 py-2.5 rounded-full bg-[#181622] text-[#faf7f2] text-xs font-semibold"
-              >
-                Run Another Session
-              </button>
-              <button
-                onClick={() => {
-                  loadSummary();
-                  setTab("results");
-                }}
-                className="px-5 py-2.5 rounded-full bg-[#efeafb] text-[#181622] text-xs font-semibold"
-              >
-                View Aggregate Results
-              </button>
-            </div>
-          </div>
+          </RevealUp>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="flex items-center justify-between text-xs text-[#5d586e]">
-              <span className="font-semibold text-[#6b54b8]">
+            <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+              <span className="font-semibold text-[var(--accent)]">
                 Pair {idx + 1} of {pairs.length} · {currentPair.snr} dB SNR
               </span>
-              <div className="w-48 h-2 rounded-full bg-[#efeafb] overflow-hidden">
+              <div className="w-48 h-2 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
                 <div
-                  className="h-full bg-[#6b54b8] transition-all"
+                  className="h-full bg-[var(--accent)] transition-all"
                   style={{ width: `${((idx + 1) / pairs.length) * 100}%` }}
                 />
               </div>
@@ -307,12 +317,14 @@ export default function BlindTestPage() {
                 return (
                   <div key={lab} className="md:col-span-5 rounded-3xl pastel-card p-6 space-y-4">
                     <div className="flex items-center justify-between">
-                      <h3 className="font-serif-display text-2xl text-[#181622]">Sample {lab}</h3>
+                      <h3 className="font-serif-display text-2xl text-[var(--text-primary)]">Sample {lab}</h3>
                       <button
                         type="button"
                         onClick={() => playUrl(url, `Blind Sample ${lab}`)}
                         className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors ${
-                          playingThis ? "bg-[#6b54b8] text-[#faf7f2]" : "bg-[#181622] text-[#faf7f2]"
+                          playingThis
+                            ? "bg-[var(--accent)] text-[var(--accent-contrast)]"
+                            : "bg-[var(--text-primary)] text-[var(--bg-page)]"
                         }`}
                       >
                         {playingThis ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
@@ -338,7 +350,7 @@ export default function BlindTestPage() {
                   { label: "Artifacts heard in B?", val: artifactsB, set: setArtifactsB, opts: ["no", "yes"] },
                 ].map((q) => (
                   <div key={q.label} className="space-y-2">
-                    <p className="font-medium text-[#181622] text-xs">{q.label} *</p>
+                    <p className="font-medium text-[var(--text-primary)] text-xs">{q.label} *</p>
                     <div className="flex gap-2">
                       {q.opts.map((opt) => (
                         <button
@@ -347,8 +359,8 @@ export default function BlindTestPage() {
                           onClick={() => q.set(opt)}
                           className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
                             q.val === opt
-                              ? "bg-[#181622] text-[#faf7f2]"
-                              : "bg-[#efeafb]/70 text-[#5d586e] hover:text-[#181622]"
+                              ? "bg-[var(--text-primary)] text-[var(--bg-page)]"
+                              : "bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                           }`}
                         >
                           {opt}
@@ -359,8 +371,8 @@ export default function BlindTestPage() {
                 ))}
               </div>
 
-              <div className="pt-2 border-t border-[#181622]/[0.08]">
-                <p className="font-medium text-[#181622] text-xs mb-2">
+              <div className="pt-2 border-t border-[var(--hairline)]">
+                <p className="font-medium text-[var(--text-primary)] text-xs mb-2">
                   Artifact tags (optional — select any distortion you noticed)
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -371,8 +383,8 @@ export default function BlindTestPage() {
                       onClick={() => toggleTag(t)}
                       className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
                         tags.includes(t)
-                          ? "bg-[#6b54b8] text-[#faf7f2] font-semibold"
-                          : "bg-[#efeafb]/70 text-[#5d586e] hover:text-[#181622]"
+                          ? "bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold"
+                          : "bg-[var(--bg-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       }`}
                     >
                       {t}
@@ -381,16 +393,16 @@ export default function BlindTestPage() {
                 </div>
               </div>
 
-              {submitError && <p className="text-xs text-[#8f3b58] font-medium">{submitError}</p>}
+              {submitError && <p className="text-xs text-[var(--blush-text)] font-medium">{submitError}</p>}
 
               <div className="flex items-center justify-between pt-2">
-                <span className="text-xs text-[#5d586e]">
+                <span className="text-xs text-[var(--text-muted)]">
                   {canSubmit ? "Ready to submit" : "Answer all required (*) questions to continue"}
                 </span>
                 <button
                   type="submit"
                   disabled={!canSubmit}
-                  className="px-6 py-3 rounded-full bg-[#181622] text-[#faf7f2] text-sm font-semibold disabled:opacity-40 hover:bg-[#2d293e] transition-colors"
+                  className="px-6 py-3 rounded-full bg-[var(--text-primary)] text-[var(--bg-page)] text-sm font-semibold disabled:opacity-40 hover:opacity-90 transition-opacity"
                 >
                   {submitting ? "Saving..." : "Submit & Next Pair"}
                 </button>
@@ -401,28 +413,28 @@ export default function BlindTestPage() {
       ) : (
         <div className="space-y-6">
           {!summary || summary.total_responses === 0 ? (
-            <div className="rounded-3xl pastel-card p-10 text-center text-sm text-[#5d586e]">
+            <div className="rounded-3xl pastel-card p-10 text-center text-sm text-[var(--text-muted)]">
               No blind listening responses recorded yet. Switch to &ldquo;Take the Test&rdquo; to submit your first evaluation!
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl pastel-card p-5">
+              <RevealUp className="flex flex-wrap items-center justify-between gap-4 rounded-3xl pastel-card p-5">
                 <div className="flex gap-8">
                   <div>
-                    <span className="text-xs text-[#5d586e] block">Total Ratings</span>
-                    <span className="font-mono-metric text-2xl font-semibold text-[#181622]">
+                    <span className="text-xs text-[var(--text-muted)] block">Total Ratings</span>
+                    <span className="font-mono-metric text-2xl font-semibold text-[var(--text-primary)]">
                       {summary.total_responses}
                     </span>
                   </div>
                   <div>
-                    <span className="text-xs text-[#5d586e] block">Unique Raters</span>
-                    <span className="font-mono-metric text-2xl font-semibold text-[#181622]">
+                    <span className="text-xs text-[var(--text-muted)] block">Unique Raters</span>
+                    <span className="font-mono-metric text-2xl font-semibold text-[var(--text-primary)]">
                       {summary.unique_raters}
                     </span>
                   </div>
                   <div>
-                    <span className="text-xs text-[#5d586e] block">Human vs Higher STOI Agreement</span>
-                    <span className="font-mono-metric text-2xl font-semibold text-[#6b54b8]">
+                    <span className="text-xs text-[var(--text-muted)] block">Human vs Higher STOI Agreement</span>
+                    <span className="font-mono-metric text-2xl font-semibold text-[var(--accent)]">
                       {summary.stoi_agreement.rate !== null
                         ? `${Math.round(summary.stoi_agreement.rate * 100)}% (${summary.stoi_agreement.agree}/${summary.stoi_agreement.total})`
                         : "n/a"}
@@ -431,51 +443,51 @@ export default function BlindTestPage() {
                 </div>
                 <a
                   href="/api/download?file=listening_test.csv"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#181622] text-[#faf7f2] text-xs font-semibold"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--text-primary)] text-[var(--bg-page)] text-xs font-semibold"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download listening_test.csv</span>
                 </a>
-              </div>
+              </RevealUp>
 
               <div className="grid lg:grid-cols-2 gap-6">
-                <div className="rounded-3xl pastel-card p-6">
-                  <h2 className="font-serif-display text-2xl text-[#181622] mb-4">
+                <RevealFromLeft className="rounded-3xl pastel-card p-6">
+                  <h2 className="font-serif-display text-2xl text-[var(--text-primary)] mb-4">
                     Preference Win Rate (tie = 0.5)
                   </h2>
                   <div className="w-full h-[260px]">
                     <ResponsiveContainer width="100%" height={260}>
                       <BarChart data={summary.win_rates.map((w) => ({ ...w, pct: Math.round(w.win_rate * 100) }))}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(24,22,34,0.08)" />
-                        <XAxis dataKey="method" tick={{ fontSize: 12, fill: "#5d586e" }} />
-                        <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 12, fill: "#5d586e" }} />
-                        <Tooltip contentStyle={TOOLTIP_STYLE} />
-                        <Bar dataKey="pct" name="Win Rate %" fill="#6b54b8" radius={[8, 8, 0, 0]} isAnimationActive={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                        <XAxis dataKey="method" tick={axisTick} />
+                        <YAxis domain={[0, 100]} unit="%" tick={axisTick} />
+                        <Tooltip contentStyle={tooltipStyle} />
+                        <Bar dataKey="pct" name="Win Rate %" fill={isDark ? "#a994e8" : "#6b54b8"} radius={[8, 8, 0, 0]} isAnimationActive={false} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
-                </div>
+                </RevealFromLeft>
 
-                <div className="rounded-3xl pastel-card p-6">
-                  <h2 className="font-serif-display text-2xl text-[#181622] mb-4">
+                <RevealFromRight className="rounded-3xl pastel-card p-6">
+                  <h2 className="font-serif-display text-2xl text-[var(--text-primary)] mb-4">
                     Artifact Tag Frequency
                   </h2>
                   {summary.artifact_counts.length === 0 ? (
-                    <p className="text-sm text-[#5d586e]">No artifact tags reported yet.</p>
+                    <p className="text-sm text-[var(--text-muted)]">No artifact tags reported yet.</p>
                   ) : (
                     <div className="w-full h-[260px]">
                       <ResponsiveContainer width="100%" height={260}>
                         <BarChart data={summary.artifact_counts}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="rgba(24,22,34,0.08)" />
-                          <XAxis dataKey="tag" tick={{ fontSize: 12, fill: "#5d586e" }} />
-                          <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#5d586e" }} />
-                          <Tooltip contentStyle={TOOLTIP_STYLE} />
-                          <Bar dataKey="count" name="Reports" fill="#375a45" radius={[8, 8, 0, 0]} isAnimationActive={false} />
+                          <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                          <XAxis dataKey="tag" tick={axisTick} />
+                          <YAxis allowDecimals={false} tick={axisTick} />
+                          <Tooltip contentStyle={tooltipStyle} />
+                          <Bar dataKey="count" name="Reports" fill={isDark ? "#8dd4ac" : "#375a45"} radius={[8, 8, 0, 0]} isAnimationActive={false} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
                   )}
-                </div>
+                </RevealFromRight>
               </div>
             </>
           )}

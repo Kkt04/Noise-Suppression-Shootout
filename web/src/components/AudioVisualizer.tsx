@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useTheme } from "@/lib/themeContext";
 
 interface AudioVisualizerProps {
   audioUrl: string;
@@ -48,6 +49,7 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
   const [hoverInfo, setHoverInfo] = useState<string | null>(null);
   const [duration, setDuration] = useState<number>(0);
   const [loading, setLoading] = useState(true);
+  const { theme } = useTheme();
 
   useEffect(() => {
     let cancelled = false;
@@ -75,10 +77,10 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
           const wctx = wCanvas.getContext("2d");
           if (wctx) {
             wctx.clearRect(0, 0, w, h);
-            wctx.fillStyle = "#faf7f2";
+            wctx.fillStyle = theme === "dark" ? "#14121d" : "#faf7f2";
             wctx.fillRect(0, 0, w, h);
             const step = Math.max(1, Math.floor(samples.length / w));
-            wctx.fillStyle = "#6b54b8";
+            wctx.fillStyle = theme === "dark" ? "#a994e8" : "#6b54b8";
             for (let x = 0; x < w; x++) {
               let min = 1;
               let max = -1;
@@ -128,10 +130,9 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
                 const db = 20 * Math.log10(mag + 1e-6);
                 const norm = Math.max(0, Math.min(1, (db + 85) / 65));
 
-                // Soft plum -> lavender -> blush -> cream spectrogram
-                const r = Math.round(28 + norm * 222);
-                const g = Math.round(24 + Math.pow(norm, 1.3) * 195);
-                const b = Math.round(48 + Math.pow(norm, 0.9) * 198);
+                const r = Math.round((theme === "dark" ? 16 : 28) + norm * 222);
+                const g = Math.round((theme === "dark" ? 14 : 24) + Math.pow(norm, 1.3) * 195);
+                const b = Math.round((theme === "dark" ? 28 : 48) + Math.pow(norm, 0.9) * 198);
                 sctx.fillStyle = `rgb(${r},${g},${b})`;
                 sctx.fillRect(c * colW, y, Math.ceil(colW), 1);
               }
@@ -149,11 +150,11 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
     return () => {
       cancelled = true;
     };
-  }, [audioUrl]);
+  }, [audioUrl, theme]);
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between text-[11px] text-[#5d586e]">
+      <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
         <span>Waveform</span>
         <span className="font-mono-metric">{loading ? "Rendering..." : `${duration.toFixed(2)}s`}</span>
       </div>
@@ -161,13 +162,13 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
         ref={waveRef}
         width={320}
         height={52}
-        className="w-full h-13 rounded-xl border border-[#181622]/[0.08] bg-[#faf7f2]"
+        className="w-full h-13 rounded-xl border border-[var(--hairline)] bg-[var(--bg-input)]"
         aria-label={`${title} waveform`}
       />
 
-      <div className="flex items-center justify-between text-[11px] text-[#5d586e]">
+      <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
         <span>Spectrogram (0–8 kHz)</span>
-        <span className="font-mono-metric text-[10px] text-[#6b54b8]">
+        <span className="font-mono-metric text-[10px] text-[var(--accent)]">
           {hoverInfo || "Hover to inspect"}
         </span>
       </div>
@@ -184,7 +185,7 @@ export function AudioVisualizer({ audioUrl, title }: AudioVisualizerProps) {
           setHoverInfo(`${sec}s · ${hz} Hz`);
         }}
         onMouseLeave={() => setHoverInfo(null)}
-        className="w-full h-24 rounded-xl border border-[#181622]/[0.08] cursor-crosshair"
+        className="w-full h-24 rounded-xl border border-[var(--hairline)] cursor-crosshair"
         aria-label={`${title} spectrogram`}
       />
     </div>

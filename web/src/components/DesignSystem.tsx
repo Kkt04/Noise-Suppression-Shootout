@@ -1,14 +1,123 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
-export const FADE_UP = {
-  initial: { opacity: 0, y: 14 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.15 },
-  transition: { duration: 0.45, ease: "easeOut" },
-};
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+export function RevealFromLeft({
+  children,
+  className = "",
+  delay = 0,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.div
+      initial={reduced ? { opacity: 1 } : { opacity: 0, x: -28 }}
+      whileInView={{ opacity: 1, x: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.6, delay, ease: EASE }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function RevealFromRight({
+  children,
+  className = "",
+  delay = 0,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.div
+      initial={reduced ? { opacity: 1 } : { opacity: 0, x: 28 }}
+      whileInView={{ opacity: 1, x: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.6, delay, ease: EASE }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function RevealUp({
+  children,
+  className = "",
+  delay = 0,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.div
+      initial={reduced ? { opacity: 1 } : { opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.55, delay, ease: EASE }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function StaggerGrid({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.div
+      initial={reduced ? "visible" : "hidden"}
+      whileInView="visible"
+      viewport={{ once: true, amount: 0.1 }}
+      variants={{
+        hidden: {},
+        visible: { transition: { staggerChildren: 0.08 } },
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function StaggerItem({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.div
+      variants={{
+        hidden: reduced ? { opacity: 1 } : { opacity: 0, y: 18 },
+        visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } },
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
 
 export function SectionHeader({
   eyebrow,
@@ -20,33 +129,18 @@ export function SectionHeader({
   subtitle?: string;
 }) {
   return (
-    <div className="space-y-2 max-w-2xl">
+    <RevealFromLeft className="space-y-2 max-w-2xl">
       {eyebrow && (
-        <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6b54b8]">
+        <span className="inline-block text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
           {eyebrow}
         </span>
       )}
-      <h2 className="font-serif-display text-3xl sm:text-4xl text-[#181622] tracking-tight">
+      <h2 className="font-serif-display text-3xl sm:text-4xl text-[var(--text-primary)] tracking-tight">
         {title}
       </h2>
-      {subtitle && <p className="text-sm sm:text-base text-[#5d586e] leading-relaxed">{subtitle}</p>}
-    </div>
-  );
-}
-
-export function EditorialCard({
-  children,
-  className = "",
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <motion.div
-      {...FADE_UP}
-      className={`rounded-3xl pastel-card p-6 ${className}`}
-    >
-      {children}
-    </motion.div>
+      {subtitle && (
+        <p className="text-sm sm:text-base text-[var(--text-muted)] leading-relaxed">{subtitle}</p>
+      )}
+    </RevealFromLeft>
   );
 }

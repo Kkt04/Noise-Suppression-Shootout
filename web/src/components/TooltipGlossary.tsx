@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useInView } from "framer-motion";
 import { BookOpen, HelpCircle, X } from "lucide-react";
 import { GLOSSARY } from "@/lib/types";
 
@@ -16,13 +17,13 @@ export function MetricInfoBadge({ term }: { term: keyof typeof GLOSSARY | string
         onClick={() => setOpen((v) => !v)}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
-        className="text-[#5d586e] hover:text-[#6b54b8] transition-colors focus:outline-none"
+        className="text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors focus:outline-none"
         aria-label={`Explain ${term}`}
       >
         <HelpCircle className="w-3.5 h-3.5" />
       </button>
       {open && (
-        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 w-64 rounded-2xl bg-[#181622] text-[#faf7f2] p-3.5 text-xs shadow-2xl pointer-events-none leading-relaxed">
+        <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 w-64 rounded-2xl bg-[#181622] text-[#faf7f2] border border-white/10 p-3.5 text-xs shadow-2xl pointer-events-none leading-relaxed">
           <span className="block font-semibold text-[#c8b8f0] mb-1">{entry.title}</span>
           <span className="block opacity-90">{entry.simple}</span>
           <span className="block mt-1.5 text-[11px] text-[#f2c6d4] font-medium">{entry.direction}</span>
@@ -35,21 +36,21 @@ export function MetricInfoBadge({ term }: { term: keyof typeof GLOSSARY | string
 export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#181622]/40 backdrop-blur-sm p-4">
-      <div className="bg-[#fdfbf8] rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-[#181622]/10 max-h-[85vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div className="bg-[var(--bg-page)] rounded-3xl max-w-2xl w-full p-6 md:p-8 shadow-2xl border border-[var(--hairline)] max-h-[85vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-full bg-[#efeafb] flex items-center justify-center text-[#6b54b8]">
+            <div className="w-9 h-9 rounded-full bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--accent)]">
               <BookOpen className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="font-serif-display text-2xl text-[#181622]">Audio Research Glossary</h2>
-              <p className="text-xs text-[#5d586e]">Plain-English guide to every metric in this lab</p>
+              <h2 className="font-serif-display text-2xl text-[var(--text-primary)]">Audio Research Glossary</h2>
+              <p className="text-xs text-[var(--text-muted)]">Plain-English guide to every metric in this lab</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-[#efeafb] text-[#5d586e] transition-colors"
+            className="p-2 rounded-full hover:bg-[var(--bg-subtle)] text-[var(--text-muted)] transition-colors"
             aria-label="Close glossary"
           >
             <X className="w-5 h-5" />
@@ -58,16 +59,16 @@ export function GlossaryModal({ open, onClose }: { open: boolean; onClose: () =>
 
         <div className="space-y-3">
           {Object.entries(GLOSSARY).map(([key, item]) => (
-            <div key={key} className="rounded-2xl bg-[#faf7f2] p-4 border border-[#181622]/[0.07]">
+            <div key={key} className="rounded-2xl pastel-card p-4">
               <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="font-semibold text-sm text-[#181622]">
+                <span className="font-semibold text-sm text-[var(--text-primary)]">
                   {key} — {item.title}
                 </span>
-                <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#efeafb] text-[#6b54b8]">
+                <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--accent)]">
                   {item.direction}
                 </span>
               </div>
-              <p className="text-sm text-[#5d586e] leading-relaxed">{item.simple}</p>
+              <p className="text-sm text-[var(--text-muted)] leading-relaxed">{item.simple}</p>
             </div>
           ))}
         </div>
@@ -85,9 +86,12 @@ export function AnimatedCounter({
   suffix?: string;
   decimals?: number;
 }) {
-  const [display, setDisplay] = useState(value);
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const inView = useInView(ref, { once: true, amount: 0.3 });
+  const [display, setDisplay] = useState(0);
 
   useEffect(() => {
+    if (!inView) return;
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -96,7 +100,7 @@ export function AnimatedCounter({
       return;
     }
     let raf = 0;
-    const duration = 650;
+    const duration = 680;
     const start = performance.now();
     const step = (now: number) => {
       const p = Math.min(1, (now - start) / duration);
@@ -106,10 +110,10 @@ export function AnimatedCounter({
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [value]);
+  }, [value, inView]);
 
   return (
-    <span className="font-mono-metric">
+    <span ref={ref} className="font-mono-metric">
       {decimals > 0 ? display.toFixed(decimals) : Math.round(display).toLocaleString()}
       {suffix}
     </span>

@@ -3,8 +3,10 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Pause, Volume2 } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { BookOpen, Moon, Pause, Sun, Volume2 } from "lucide-react";
 import { useSharedAudio } from "@/lib/audioContext";
+import { useTheme } from "@/lib/themeContext";
 import { GlossaryModal } from "./TooltipGlossary";
 
 const NAV_ITEMS = [
@@ -18,20 +20,21 @@ const NAV_ITEMS = [
 export function Navbar() {
   const pathname = usePathname();
   const { isPlaying, activeLabel, stop } = useSharedAudio();
+  const { theme, toggleTheme } = useTheme();
   const [glossaryOpen, setGlossaryOpen] = useState(false);
 
   return (
     <>
-      <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#faf7f2]/85 border-b border-[#181622]/[0.08]">
+      <header className="sticky top-0 z-40 backdrop-blur-xl bg-[var(--bg-page)]/85 border-b border-[var(--hairline)] transition-colors duration-300">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <span className="w-3 h-3 rounded-full chrome-disc" />
-            <span className="font-serif-display text-xl tracking-tight text-[#181622]">
+            <span className="font-serif-display text-xl tracking-tight text-[var(--text-primary)]">
               Noise Shootout
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1 bg-[#efeafb]/80 border border-[#181622]/[0.06] p-1 rounded-full">
+          <nav className="hidden md:flex items-center gap-1 bg-[var(--bg-subtle)] border border-[var(--hairline)] p-1 rounded-full">
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.href;
               return (
@@ -40,8 +43,8 @@ export function Navbar() {
                   href={item.href}
                   className={`px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${
                     active
-                      ? "bg-[#181622] text-[#faf7f2] shadow-sm"
-                      : "text-[#5d586e] hover:text-[#181622]"
+                      ? "bg-[var(--text-primary)] text-[var(--bg-page)] shadow-sm"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   {item.label}
@@ -54,7 +57,7 @@ export function Navbar() {
             {isPlaying && (
               <button
                 onClick={stop}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#efeafb] border border-[#6b54b8]/25 text-[#6b54b8] text-xs font-medium hover:bg-[#e3daf8] transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--accent)]/30 text-[var(--accent)] text-xs font-medium hover:opacity-85 transition-opacity"
                 title="Stop audio playback"
               >
                 <Volume2 className="w-3.5 h-3.5 animate-pulse" />
@@ -62,11 +65,43 @@ export function Navbar() {
                 <Pause className="w-3 h-3 ml-0.5" />
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+              className="w-9 h-9 rounded-full bg-[var(--bg-card)] border border-[var(--hairline)] flex items-center justify-center text-[var(--text-primary)] hover:border-[var(--accent)]/40 transition-colors shadow-xs"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                {theme === "light" ? (
+                  <motion.span
+                    key="moon"
+                    initial={{ rotate: -45, scale: 0.7, opacity: 0 }}
+                    animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                    exit={{ rotate: 45, scale: 0.7, opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <Moon className="w-4 h-4 text-[var(--accent)]" />
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="sun"
+                    initial={{ rotate: 45, scale: 0.7, opacity: 0 }}
+                    animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                    exit={{ rotate: -45, scale: 0.7, opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <Sun className="w-4 h-4 text-[var(--accent)]" />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </button>
+
             <button
               onClick={() => setGlossaryOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#fdfbf8] border border-[#181622]/10 text-xs font-medium text-[#181622] hover:bg-[#efeafb] transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--bg-card)] border border-[var(--hairline)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors shadow-xs"
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#6b54b8]" />
+              <BookOpen className="w-3.5 h-3.5 text-[var(--accent)]" />
               <span>Glossary</span>
             </button>
           </div>
@@ -81,8 +116,8 @@ export function Navbar() {
                 href={item.href}
                 className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
                   active
-                    ? "bg-[#181622] text-[#faf7f2]"
-                    : "bg-[#efeafb] text-[#5d586e]"
+                    ? "bg-[var(--text-primary)] text-[var(--bg-page)]"
+                    : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"
                 }`}
               >
                 {item.label}

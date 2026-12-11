@@ -1,17 +1,39 @@
 @import "tailwindcss";
 
 :root {
-  --cream: #faf7f2;
-  --cream-card: #fdfbf8;
-  --lilac: #efeafb;
-  --lavender: #c8b8f0;
-  --lavender-deep: #6b54b8;
-  --blush: #f8e3eb;
-  --sage-soft: #e2ede0;
-  --sage-deep: #375a45;
-  --ink: #181622;
-  --ink-muted: #5d586e;
+  --bg-page: #faf7f2;
+  --bg-card: rgba(253, 251, 248, 0.88);
+  --bg-subtle: #efeafb;
+  --bg-input: #faf7f2;
+  --text-primary: #181622;
+  --text-muted: #5d586e;
+  --accent: #6b54b8;
+  --accent-contrast: #faf7f2;
+  --accent-soft: #c8b8f0;
+  --sage-bg: #e2ede0;
+  --sage-text: #375a45;
+  --blush-bg: #f8e3eb;
+  --blush-text: #8f3b58;
   --hairline: rgba(24, 22, 34, 0.08);
+  --card-shadow: 0 18px 40px -24px rgba(36, 28, 66, 0.14);
+}
+
+html.dark {
+  --bg-page: #0e0d14;
+  --bg-card: rgba(22, 20, 32, 0.88);
+  --bg-subtle: rgba(169, 148, 232, 0.14);
+  --bg-input: #14121d;
+  --text-primary: #f3f0fa;
+  --text-muted: #a69fb8;
+  --accent: #a994e8;
+  --accent-contrast: #0e0d14;
+  --accent-soft: #6b54b8;
+  --sage-bg: rgba(92, 168, 125, 0.16);
+  --sage-text: #8dd4ac;
+  --blush-bg: rgba(217, 118, 148, 0.16);
+  --blush-text: #f3a6be;
+  --hairline: rgba(255, 255, 255, 0.09);
+  --card-shadow: 0 22px 50px -24px rgba(0, 0, 0, 0.75);
 }
 
 html {
@@ -19,10 +41,11 @@ html {
 }
 
 body {
-  background-color: var(--cream);
-  color: var(--ink);
+  background-color: var(--bg-page);
+  color: var(--text-primary);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 .font-serif-display {
@@ -33,7 +56,6 @@ body {
   font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Soft pastel lilac, cream, blush, and sage aura */
 .meadow-aura {
   background:
     radial-gradient(58% 46% at 82% 10%, rgba(200, 184, 240, 0.42) 0%, rgba(200, 184, 240, 0) 70%),
@@ -42,10 +64,19 @@ body {
     linear-gradient(180deg, #faf7f2 0%, #f5f1fa 100%);
 }
 
+html.dark .meadow-aura {
+  background:
+    radial-gradient(58% 46% at 82% 10%, rgba(107, 84, 184, 0.22) 0%, rgba(107, 84, 184, 0) 70%),
+    radial-gradient(48% 42% at 12% 24%, rgba(143, 59, 88, 0.14) 0%, rgba(143, 59, 88, 0) 70%),
+    radial-gradient(55% 40% at 50% 92%, rgba(55, 90, 69, 0.16) 0%, rgba(55, 90, 69, 0) 70%),
+    linear-gradient(180deg, #0e0d14 0%, #13111c 100%);
+}
+
 .pastel-card {
-  background: rgba(253, 251, 248, 0.88);
-  border: 1px solid rgba(24, 22, 34, 0.08);
-  box-shadow: 0 18px 40px -24px rgba(36, 28, 66, 0.14);
+  background: var(--bg-card);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--card-shadow);
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .chrome-disc {
@@ -55,6 +86,15 @@ body {
     inset 0 -3px 6px rgba(59, 46, 88, 0.22),
     0 14px 28px -10px rgba(36, 28, 66, 0.22);
   border: 1px solid rgba(255, 255, 255, 0.8);
+}
+
+html.dark .chrome-disc {
+  background: linear-gradient(135deg, #3c3654 0%, #242034 45%, #181524 75%, #4a4366 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.22),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.6),
+    0 14px 28px -10px rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 @media (prefers-reduced-motion: reduce) {

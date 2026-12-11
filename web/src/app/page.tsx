@@ -14,7 +14,14 @@ import {
 } from "lucide-react";
 import { AudioOrb } from "@/components/AudioOrb";
 import { MeadowBackdrop } from "@/components/MeadowHeroArt";
-import { SectionHeader } from "@/components/DesignSystem";
+import {
+  RevealFromLeft,
+  RevealFromRight,
+  RevealUp,
+  SectionHeader,
+  StaggerGrid,
+  StaggerItem,
+} from "@/components/DesignSystem";
 import { AnimatedCounter, MetricInfoBadge } from "@/components/TooltipGlossary";
 import { useSharedAudio } from "@/lib/audioContext";
 import type { OverviewData } from "@/lib/types";
@@ -76,23 +83,23 @@ export default function OverviewPage() {
       <section className="rounded-[2.5rem] pastel-card overflow-hidden relative">
         <div className="p-6 sm:p-10 lg:p-14 grid lg:grid-cols-12 gap-10 items-center relative z-10">
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
+            initial={{ opacity: 0, x: -24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-7 space-y-6"
           >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#efeafb] border border-[#6b54b8]/20 text-[#6b54b8] text-[11px] font-semibold tracking-[0.14em] uppercase">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--accent)]/25 text-[var(--accent)] text-[11px] font-semibold tracking-[0.14em] uppercase">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Audio Intelligence · Research Lab</span>
             </div>
 
-            <h1 className="font-serif-display text-4xl sm:text-5xl lg:text-[3.75rem] leading-[1.03] text-[#181622] tracking-tight">
+            <h1 className="font-serif-display text-4xl sm:text-5xl lg:text-[3.75rem] leading-[1.03] text-[var(--text-primary)] tracking-tight">
               Cleaner Audio.
               <br />
               Clearer Conversations.
             </h1>
 
-            <p className="text-base sm:text-lg text-[#5d586e] leading-relaxed max-w-xl">
+            <p className="text-base sm:text-lg text-[var(--text-muted)] leading-relaxed max-w-xl">
               An experimental benchmarking platform that measures how effectively noise
               suppression algorithms remove background noise while preserving the human voice.
             </p>
@@ -100,14 +107,14 @@ export default function OverviewPage() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/results"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#181622] text-[#faf7f2] text-sm font-semibold hover:bg-[#2d293e] transition-all shadow-md"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--text-primary)] text-[var(--bg-page)] text-sm font-semibold hover:opacity-90 transition-all shadow-md"
               >
                 <span>Explore the Benchmark</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/findings"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#fdfbf8] border border-[#181622]/15 text-[#181622] text-sm font-semibold hover:bg-[#efeafb] transition-colors"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--bg-card)] border border-[var(--hairline)] text-[var(--text-primary)] text-sm font-semibold hover:bg-[var(--bg-subtle)] transition-colors"
               >
                 <span>View Methodology</span>
               </Link>
@@ -115,10 +122,10 @@ export default function OverviewPage() {
 
             {/* Interactive Audio Preview Pill */}
             <div className="pt-2">
-              <div className="inline-flex flex-wrap items-center gap-2 p-2 rounded-2xl bg-[#faf7f2]/90 border border-[#181622]/[0.08] shadow-xs">
+              <div className="inline-flex flex-wrap items-center gap-2 p-2 rounded-2xl bg-[var(--bg-input)] border border-[var(--hairline)] shadow-xs">
                 <button
                   onClick={() => playUrl(sampleUrl, `${sampleMethod} @ 0 dB`)}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#6b54b8] text-[#faf7f2] text-xs font-semibold hover:bg-[#5942a3] transition-colors"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-semibold hover:opacity-90 transition-opacity"
                 >
                   {isSamplePlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                   <span>{isSamplePlaying ? "Pause Sample" : "Hear 0 dB Sample"}</span>
@@ -133,8 +140,8 @@ export default function OverviewPage() {
                       }}
                       className={`px-2.5 py-1.5 rounded-lg transition-colors ${
                         sampleMethod === m
-                          ? "bg-[#efeafb] text-[#6b54b8] font-semibold"
-                          : "text-[#5d586e] hover:text-[#181622]"
+                          ? "bg-[var(--bg-subtle)] text-[var(--accent)] font-semibold"
+                          : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       }`}
                     >
                       {m === "spectral_subtraction" ? "spectral sub" : m}
@@ -146,35 +153,35 @@ export default function OverviewPage() {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.08 }}
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.65, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-5 flex justify-center relative"
           >
-            <div className="relative rounded-[2rem] bg-gradient-to-b from-[#efeafb]/70 via-[#fdfbf8]/80 to-[#f8e3eb]/50 p-6 border border-[#181622]/[0.06] shadow-sm">
+            <div className="relative rounded-[2rem] bg-[var(--bg-subtle)]/60 p-6 border border-[var(--hairline)] shadow-sm">
               {data && (
                 <>
                   <motion.div
                     animate={{ y: [0, -6, 0] }}
                     transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
-                    className="hidden sm:flex items-center gap-2 absolute -left-5 top-8 z-20 px-3.5 py-2 rounded-2xl bg-[#fdfbf8]/95 backdrop-blur-md border border-[#181622]/[0.08] shadow-md text-xs"
+                    className="hidden sm:flex items-center gap-2 absolute -left-5 top-8 z-20 px-3.5 py-2 rounded-2xl pastel-card backdrop-blur-md text-xs"
                   >
-                    <span className="w-2 h-2 rounded-full bg-[#375a45]" />
-                    <span className="font-mono-metric font-semibold text-[#181622]">
+                    <span className="w-2 h-2 rounded-full bg-[var(--sage-text)]" />
+                    <span className="font-mono-metric font-semibold text-[var(--text-primary)]">
                       {data.counts.clean_clips}
                     </span>
-                    <span className="text-[#5d586e]">clean clips</span>
+                    <span className="text-[var(--text-muted)]">clean clips</span>
                   </motion.div>
 
                   <motion.div
                     animate={{ y: [0, 6, 0] }}
                     transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
-                    className="hidden sm:flex items-center gap-2 absolute -right-5 bottom-14 z-20 px-3.5 py-2 rounded-2xl bg-[#181622] text-[#faf7f2] shadow-lg text-xs"
+                    className="hidden sm:flex items-center gap-2 absolute -right-5 bottom-14 z-20 px-3.5 py-2 rounded-2xl bg-[var(--text-primary)] text-[var(--bg-page)] shadow-lg text-xs"
                   >
-                    <span className="font-mono-metric font-semibold text-[#c8b8f0]">
+                    <span className="font-mono-metric font-semibold text-[var(--accent-soft)]">
                       {data.counts.metric_rows.toLocaleString()}
                     </span>
-                    <span className="text-[#faf7f2]/80">evaluations</span>
+                    <span className="opacity-80">evaluations</span>
                   </motion.div>
                 </>
               )}
@@ -183,53 +190,60 @@ export default function OverviewPage() {
           </motion.div>
         </div>
 
-        {/* Flower Meadow Horizon + Chrome Acoustic Discs */}
         <MeadowBackdrop />
       </section>
 
-      {/* Experiment Overview Numbers */}
+      {/* Staggered Experiment Overview Numbers */}
       {data && (
         <section aria-label="Experiment overview">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-3xl pastel-card p-5">
-              <p className="text-xs font-medium uppercase tracking-wider text-[#5d586e]">Clean Clips</p>
-              <p className="mt-2 text-3xl font-semibold text-[#181622]">
-                <AnimatedCounter value={data.counts.clean_clips} />
-              </p>
-              <p className="mt-1 text-xs text-[#5d586e]">LibriSpeech test-clean utterances</p>
-            </div>
+          <StaggerGrid className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <StaggerItem>
+              <div className="rounded-3xl pastel-card p-5 h-full">
+                <p className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">Clean Clips</p>
+                <p className="mt-2 text-3xl font-semibold text-[var(--text-primary)]">
+                  <AnimatedCounter value={data.counts.clean_clips} />
+                </p>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">LibriSpeech test-clean utterances</p>
+              </div>
+            </StaggerItem>
 
-            <div className="rounded-3xl pastel-card p-5">
-              <p className="text-xs font-medium uppercase tracking-wider text-[#5d586e]">Noisy Recordings</p>
-              <p className="mt-2 text-3xl font-semibold text-[#181622]">
-                <AnimatedCounter value={data.counts.noisy_recordings} />
-              </p>
-              <p className="mt-1 text-xs text-[#5d586e]">
-                4 SNRs ({data.snrs_db.join(", ")} dB) · {data.counts.noise_files.toLocaleString()} noise WAVs
-              </p>
-            </div>
+            <StaggerItem>
+              <div className="rounded-3xl pastel-card p-5 h-full">
+                <p className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">Noisy Recordings</p>
+                <p className="mt-2 text-3xl font-semibold text-[var(--text-primary)]">
+                  <AnimatedCounter value={data.counts.noisy_recordings} />
+                </p>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  4 SNRs ({data.snrs_db.join(", ")} dB) · {data.counts.noise_files.toLocaleString()} noise WAVs
+                </p>
+              </div>
+            </StaggerItem>
 
-            <div className="rounded-3xl pastel-card p-5">
-              <p className="text-xs font-medium uppercase tracking-wider text-[#5d586e]">Available Methods</p>
-              <p className="mt-2 text-3xl font-semibold text-[#181622]">
-                <AnimatedCounter value={data.counts.available_methods} />
-                <span className="text-base font-normal text-[#5d586e]"> / {data.counts.configured_methods}</span>
-              </p>
-              <p className="mt-1 text-xs text-[#5d586e]">
-                {data.skipped_methods.length} skipped (missing deps)
-              </p>
-            </div>
+            <StaggerItem>
+              <div className="rounded-3xl pastel-card p-5 h-full">
+                <p className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">Available Methods</p>
+                <p className="mt-2 text-3xl font-semibold text-[var(--text-primary)]">
+                  <AnimatedCounter value={data.counts.available_methods} />
+                  <span className="text-base font-normal text-[var(--text-muted)]"> / {data.counts.configured_methods}</span>
+                </p>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  {data.skipped_methods.length} skipped (missing deps)
+                </p>
+              </div>
+            </StaggerItem>
 
-            <div className="rounded-3xl pastel-card p-5">
-              <p className="text-xs font-medium uppercase tracking-wider text-[#5d586e]">Completed Evaluations</p>
-              <p className="mt-2 text-3xl font-semibold text-[#181622]">
-                <AnimatedCounter value={data.counts.metric_rows} />
-              </p>
-              <p className="mt-1 text-xs text-[#5d586e]">
-                Quality rows · {data.counts.asr_rows} Whisper ASR rows ({data.counts.asr_clips_evaluated} clips)
-              </p>
-            </div>
-          </div>
+            <StaggerItem>
+              <div className="rounded-3xl pastel-card p-5 h-full">
+                <p className="text-xs font-medium uppercase tracking-wider text-[var(--text-muted)]">Completed Evaluations</p>
+                <p className="mt-2 text-3xl font-semibold text-[var(--text-primary)]">
+                  <AnimatedCounter value={data.counts.metric_rows} />
+                </p>
+                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                  Quality rows · {data.counts.asr_rows} Whisper ASR rows ({data.counts.asr_clips_evaluated} clips)
+                </p>
+              </div>
+            </StaggerItem>
+          </StaggerGrid>
         </section>
       )}
 
@@ -241,74 +255,77 @@ export default function OverviewPage() {
           subtitle="An evaluation and benchmarking study—no models are trained. Select any step below to see what happens to the audio."
         />
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StaggerGrid className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {STEPS.map((step, idx) => {
             const isSelected = activeStep === idx;
             return (
-              <button
-                key={step.num}
-                type="button"
-                onClick={() => setActiveStep(idx)}
-                className={`text-left rounded-3xl p-5 border transition-all duration-200 ${
-                  isSelected
-                    ? "bg-[#efeafb] border-[#6b54b8]/45 shadow-sm"
-                    : "pastel-card hover:border-[#6b54b8]/25"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <span
-                    className={`font-mono-metric text-xs px-2.5 py-1 rounded-full ${
-                      isSelected
-                        ? "bg-[#181622] text-[#faf7f2] font-semibold"
-                        : "bg-[#faf7f2] text-[#5d586e] border border-[#181622]/[0.08]"
-                    }`}
-                  >
-                    Step {step.num}
-                  </span>
-                </div>
-                <h3 className="font-semibold text-base text-[#181622] mb-1.5">{step.title}</h3>
-                <p className="text-xs leading-relaxed text-[#5d586e]">{step.summary}</p>
-              </button>
+              <StaggerItem key={step.num}>
+                <button
+                  type="button"
+                  onClick={() => setActiveStep(idx)}
+                  className={`w-full h-full text-left rounded-3xl p-5 border transition-all duration-200 ${
+                    isSelected
+                      ? "bg-[var(--bg-subtle)] border-[var(--accent)]/50 shadow-sm"
+                      : "pastel-card hover:border-[var(--accent)]/30"
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <span
+                      className={`font-mono-metric text-xs px-2.5 py-1 rounded-full ${
+                        isSelected
+                          ? "bg-[var(--text-primary)] text-[var(--bg-page)] font-semibold"
+                          : "bg-[var(--bg-input)] text-[var(--text-muted)] border border-[var(--hairline)]"
+                      }`}
+                    >
+                      Step {step.num}
+                    </span>
+                  </div>
+                  <h3 className="font-semibold text-base text-[var(--text-primary)] mb-1.5">{step.title}</h3>
+                  <p className="text-xs leading-relaxed text-[var(--text-muted)]">{step.summary}</p>
+                </button>
+              </StaggerItem>
             );
           })}
-        </div>
+        </StaggerGrid>
 
-        <div className="rounded-3xl pastel-card p-6 border-l-4 border-l-[#6b54b8]">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeStep}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2 }}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            >
-              <div>
-                <span className="font-mono-metric text-xs text-[#6b54b8] font-semibold uppercase tracking-wider">
-                  Step {STEPS[activeStep].num} — {STEPS[activeStep].title}
-                </span>
-                <p className="mt-1.5 text-sm text-[#181622] leading-relaxed max-w-3xl">
-                  {STEPS[activeStep].detail}
-                </p>
-              </div>
-              <Link
-                href="/compare"
-                className="shrink-0 text-xs font-semibold text-[#6b54b8] hover:underline underline-offset-4"
+        <RevealUp>
+          <div className="rounded-3xl pastel-card p-6 border-l-4 border-l-[var(--accent)]">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeStep}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.22 }}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
-                Hear this in Listen & Compare →
-              </Link>
-            </motion.div>
-          </AnimatePresence>
-        </div>
+                <div>
+                  <span className="font-mono-metric text-xs text-[var(--accent)] font-semibold uppercase tracking-wider">
+                    Step {STEPS[activeStep].num} — {STEPS[activeStep].title}
+                  </span>
+                  <p className="mt-1.5 text-sm text-[var(--text-primary)] leading-relaxed max-w-3xl">
+                    {STEPS[activeStep].detail}
+                  </p>
+                </div>
+                <Link
+                  href="/compare"
+                  className="shrink-0 text-xs font-semibold text-[var(--accent)] hover:underline underline-offset-4"
+                >
+                  Hear this in Listen & Compare →
+                </Link>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </RevealUp>
       </section>
 
-      {/* Denoising Methods & Pipeline Status */}
+      {/* Left-to-Right Methods & Right-to-Left Pipeline Status */}
       {data && (
         <section className="flex flex-col lg:flex-row gap-8 items-start">
-          <div className="lg:w-7/12 min-w-0 space-y-4">
-            <h2 className="font-serif-display text-3xl text-[#181622]">Denoising Methods</h2>
-            <p className="text-sm text-[#5d586e]">
-              Configured methods in <code className="font-mono-metric bg-[#efeafb] px-1.5 py-0.5 rounded text-[#6b54b8]">config.yaml</code>. Missing dependencies are skipped safely rather than faked.
+          <RevealFromLeft className="lg:w-7/12 min-w-0 space-y-4">
+            <h2 className="font-serif-display text-3xl text-[var(--text-primary)]">Denoising Methods</h2>
+            <p className="text-sm text-[var(--text-muted)]">
+              Configured methods in <code className="font-mono-metric bg-[var(--bg-subtle)] px-1.5 py-0.5 rounded text-[var(--accent)]">config.yaml</code>. Missing dependencies are skipped safely rather than faked.
             </p>
             <div className="grid sm:grid-cols-2 gap-3.5">
               {data.methods.map((m) => (
@@ -317,88 +334,88 @@ export default function OverviewPage() {
                   whileHover={{ y: -2 }}
                   transition={{ duration: 0.15 }}
                   className={`rounded-3xl p-4 border ${
-                    m.available ? "pastel-card" : "bg-[#faf7f2]/60 border-[#181622]/[0.06] opacity-75"
+                    m.available ? "pastel-card" : "bg-[var(--bg-card)]/60 border-[var(--hairline)] opacity-75"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="font-semibold text-sm text-[#181622]">{m.label}</span>
+                    <span className="font-semibold text-sm text-[var(--text-primary)]">{m.label}</span>
                     {m.available ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#e2ede0] text-[#375a45]">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[var(--sage-bg)] text-[var(--sage-text)]">
                         <CheckCircle2 className="w-3 h-3" /> Tested
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#f8e3eb] text-[#8f3b58]">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[var(--blush-bg)] text-[var(--blush-text)]">
                         <AlertTriangle className="w-3 h-3" /> Skipped
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[#5d586e]">{m.short}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{m.short}</p>
                   {m.reason && (
-                    <p className="mt-2 text-[11px] text-[#8f3b58] font-medium">{m.reason}</p>
+                    <p className="mt-2 text-[11px] text-[var(--blush-text)] font-medium">{m.reason}</p>
                   )}
                 </motion.div>
               ))}
             </div>
-          </div>
+          </RevealFromLeft>
 
-          <div className="lg:w-5/12 min-w-0 rounded-3xl pastel-card p-6 space-y-4">
-            <div className="flex items-center gap-2 text-[#6b54b8]">
+          <RevealFromRight className="lg:w-5/12 min-w-0 rounded-3xl pastel-card p-6 space-y-4">
+            <div className="flex items-center gap-2 text-[var(--accent)]">
               <Sliders className="w-4 h-4" />
-              <h3 className="font-serif-display text-2xl text-[#181622]">Key Metrics & Pipeline Status</h3>
+              <h3 className="font-serif-display text-2xl text-[var(--text-primary)]">Key Metrics & Pipeline Status</h3>
             </div>
 
             <div className="space-y-2.5 text-sm">
-              <div className="flex items-center justify-between py-2 border-b border-[#181622]/[0.07]">
-                <span className="text-[#5d586e]">
+              <div className="flex items-center justify-between py-2 border-b border-[var(--hairline)]">
+                <span className="text-[var(--text-muted)]">
                   STOI <MetricInfoBadge term="STOI" />
                 </span>
-                <span className="font-medium text-[#375a45]">Available (1,200 rows)</span>
+                <span className="font-medium text-[var(--sage-text)]">Available (1,200 rows)</span>
               </div>
-              <div className="flex items-center justify-between py-2 border-b border-[#181622]/[0.07]">
-                <span className="text-[#5d586e]">
+              <div className="flex items-center justify-between py-2 border-b border-[var(--hairline)]">
+                <span className="text-[var(--text-muted)]">
                   SI-SDR <MetricInfoBadge term="SI-SDR" />
                 </span>
-                <span className="font-medium text-[#375a45]">Available (1,200 rows)</span>
+                <span className="font-medium text-[var(--sage-text)]">Available (1,200 rows)</span>
               </div>
-              <div className="flex items-center justify-between py-2 border-b border-[#181622]/[0.07]">
-                <span className="text-[#5d586e]">
+              <div className="flex items-center justify-between py-2 border-b border-[var(--hairline)]">
+                <span className="text-[var(--text-muted)]">
                   Whisper WER ({data.whisper_model}) <MetricInfoBadge term="WER" />
                 </span>
-                <span className="font-medium text-[#6b54b8]">
+                <span className="font-medium text-[var(--accent)]">
                   Partial ({data.counts.asr_clips_evaluated} / {data.counts.clean_clips} clips)
                 </span>
               </div>
-              <div className="flex items-center justify-between py-2 border-b border-[#181622]/[0.07]">
-                <span className="text-[#5d586e]">
+              <div className="flex items-center justify-between py-2 border-b border-[var(--hairline)]">
+                <span className="text-[var(--text-muted)]">
                   PESQ <MetricInfoBadge term="PESQ" />
                 </span>
-                <span className="font-medium text-[#8f3b58]">
+                <span className="font-medium text-[var(--blush-text)]">
                   {data.pesq_available ? "Available" : "Unavailable (missing package)"}
                 </span>
               </div>
             </div>
 
             {data.noise_category_note && (
-              <p className="text-xs text-[#5d586e] bg-[#efeafb]/60 p-3 rounded-2xl border border-[#6b54b8]/15">
-                <strong className="text-[#181622]">Note:</strong> {data.noise_category_note}
+              <p className="text-xs text-[var(--text-muted)] bg-[var(--bg-subtle)] p-3 rounded-2xl border border-[var(--accent)]/15">
+                <strong className="text-[var(--text-primary)]">Note:</strong> {data.noise_category_note}
               </p>
             )}
 
             <div className="pt-1 flex items-center justify-between">
               <Link
                 href="/findings"
-                className="text-xs font-semibold text-[#6b54b8] underline underline-offset-4 hover:text-[#181622]"
+                className="text-xs font-semibold text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
               >
                 Methodology & Findings →
               </Link>
               <Link
                 href="/compare"
-                className="text-xs font-semibold text-[#6b54b8] underline underline-offset-4 hover:text-[#181622]"
+                className="text-xs font-semibold text-[var(--accent)] underline underline-offset-4 hover:opacity-80"
               >
                 Listen & Compare audio →
               </Link>
             </div>
-          </div>
+          </RevealFromRight>
         </section>
       )}
     </div>

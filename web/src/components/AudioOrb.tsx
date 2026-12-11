@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useSharedAudio } from "@/lib/audioContext";
+import { useTheme } from "@/lib/themeContext";
 
 interface AudioOrbProps {
   size?: number;
@@ -12,6 +13,7 @@ interface AudioOrbProps {
 export function AudioOrb({ size = 320, compact = false }: AudioOrbProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { isPlaying, amplitude, bins, activeLabel } = useSharedAudio();
+  const { theme } = useTheme();
 
   const audioStateRef = useRef({ isPlaying, amplitude, bins });
   useEffect(() => {
@@ -40,36 +42,35 @@ export function AudioOrb({ size = 320, compact = false }: AudioOrbProps) {
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
+    const isDark = theme === "dark";
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
     camera.position.z = 4.2;
 
-    // Chrome, lilac, and blush studio lighting
-    const ambient = new THREE.AmbientLight(0xfaf7f2, 1.8);
+    const ambient = new THREE.AmbientLight(isDark ? 0x262136 : 0xfaf7f2, 1.8);
     scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+    const keyLight = new THREE.DirectionalLight(isDark ? 0xc8b8f0 : 0xffffff, 2.4);
     keyLight.position.set(3, 3, 4);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xc8b8f0, 2.2);
+    const rimLight = new THREE.DirectionalLight(isDark ? 0x6b54b8 : 0xc8b8f0, 2.2);
     rimLight.position.set(-3, -2, -2);
     scene.add(rimLight);
 
-    const fillLight = new THREE.PointLight(0xf2c6d4, 2.5, 10);
+    const fillLight = new THREE.PointLight(0xf2c6d4, 2.4, 10);
     fillLight.position.set(0, 1.5, 2.8);
     scene.add(fillLight);
 
-    // Chrome-lilac metallic acoustic sphere
     const geo = new THREE.IcosahedronGeometry(1.15, 5);
     const basePos = geo.attributes.position.array.slice() as Float32Array;
 
     const mat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color("#dcd4f2"),
-      emissive: new THREE.Color("#6b54b8"),
-      emissiveIntensity: 0.16,
+      color: new THREE.Color(isDark ? "#2d2647" : "#dcd4f2"),
+      emissive: new THREE.Color(isDark ? "#4a3880" : "#6b54b8"),
+      emissiveIntensity: isDark ? 0.35 : 0.16,
       roughness: 0.16,
-      metalness: 0.65,
+      metalness: 0.68,
       clearcoat: 0.95,
       clearcoatRoughness: 0.1,
     });
@@ -78,7 +79,7 @@ export function AudioOrb({ size = 320, compact = false }: AudioOrbProps) {
 
     const wireGeo = new THREE.IcosahedronGeometry(1.3, 2);
     const wireMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color("#6b54b8"),
+      color: new THREE.Color(isDark ? "#a994e8" : "#6b54b8"),
       wireframe: true,
       transparent: true,
       opacity: 0.18,
@@ -90,7 +91,7 @@ export function AudioOrb({ size = 320, compact = false }: AudioOrbProps) {
     const coreMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color("#f2c6d4"),
       transparent: true,
-      opacity: 0.4,
+      opacity: isDark ? 0.3 : 0.4,
     });
     const core = new THREE.Mesh(coreGeo, coreMat);
     scene.add(core);
@@ -143,7 +144,7 @@ export function AudioOrb({ size = 320, compact = false }: AudioOrbProps) {
       wireMat.opacity = 0.14 + smoothAmp * 0.34;
 
       core.scale.setScalar(0.85 + smoothAmp * 0.45);
-      coreMat.opacity = 0.28 + smoothAmp * 0.4;
+      coreMat.opacity = 0.24 + smoothAmp * 0.4;
 
       renderer!.render(scene, camera);
     };
@@ -171,7 +172,7 @@ export function AudioOrb({ size = 320, compact = false }: AudioOrbProps) {
       coreMat.dispose();
       renderer?.dispose();
     };
-  }, [size]);
+  }, [size, theme]);
 
   return (
     <div className="relative flex flex-col items-center justify-center select-none">
@@ -183,12 +184,14 @@ export function AudioOrb({ size = 320, compact = false }: AudioOrbProps) {
           className="absolute inset-4 rounded-full transition-transform duration-300 pointer-events-none"
           style={{
             background:
-              "radial-gradient(circle, rgba(200,184,240,0.45) 0%, rgba(242,198,212,0.22) 55%, rgba(250,247,242,0) 76%)",
+              theme === "dark"
+                ? "radial-gradient(circle, rgba(169,148,232,0.28) 0%, rgba(107,84,184,0.12) 55%, rgba(14,13,20,0) 76%)"
+                : "radial-gradient(circle, rgba(200,184,240,0.45) 0%, rgba(242,198,212,0.22) 55%, rgba(250,247,242,0) 76%)",
             transform: `scale(${1 + amplitude * 0.22})`,
           }}
         />
         <div
-          className="absolute inset-10 rounded-full border border-[#6b54b8]/20 transition-transform duration-200 pointer-events-none"
+          className="absolute inset-10 rounded-full border border-[var(--accent)]/25 transition-transform duration-200 pointer-events-none"
           style={{ transform: `scale(${1 + amplitude * 0.32})` }}
         />
         <div
@@ -209,14 +212,14 @@ export function AudioOrb({ size = 320, compact = false }: AudioOrbProps) {
                   className="w-1 rounded-full transition-all duration-75"
                   style={{
                     height: `${h}px`,
-                    backgroundColor: isPlaying ? "#6b54b8" : "#9b93b0",
-                    opacity: isPlaying ? 0.9 : 0.45,
+                    backgroundColor: "var(--accent)",
+                    opacity: isPlaying ? 0.95 : 0.4,
                   }}
                 />
               );
             })}
           </div>
-          <span className="text-xs tracking-wide uppercase text-[#5d586e] font-medium">
+          <span className="text-xs tracking-wide uppercase text-[var(--text-muted)] font-medium">
             {isPlaying ? `Reacting to ${activeLabel || "audio"}` : "Idle — play any clip to animate"}
           </span>
         </div>
